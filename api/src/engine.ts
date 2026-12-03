@@ -46,6 +46,7 @@ export class Engine {
   incident: { openedAt: number; cause: string } | null = null;
   private carrying = false;     // explorer is riding in QrX16
   private quietUntil = 0;
+  private offlineWarned = false;
   // After "I'm OK": don't nag again for 10 min unless he goes silent or gets clearly worse.
   private ackQuietUntil = 0;
   private ackScore = 100;
@@ -202,7 +203,8 @@ export class Engine {
       overdueTasks: Number(overdue),
       silenceS: config.silenceS,
       // At mission night he sleeps: stillness is expected. Silence, pulse and heat still count.
-      asleep: mission.phase === 'night' && (latest?.motion ?? 0) < MOTION_THRESHOLD,
+      // Only at camp: lying still out in the desert at night could be a fall, so the rule stays on there.
+      asleep: mission.phase === 'night' && supplies.atCamp && (latest?.motion ?? 0) < MOTION_THRESHOLD,
       extra: fuel.penalties,
     });
 
@@ -319,7 +321,15 @@ export class Engine {
         `Explorer did not answer the check-in for ${config.promptTimeoutS} s (score ${score}).`, pos);
     }
     if (this.phase === 'alarm' && this.promptedAt && now - this.promptedAt > config.dispatchTimeoutS * 1000) {
-      await this.dispatch('QrX16', pos, 'automatic: no answer from explorer');
+      if (!silent) {
+        await this.dispatch('QrX16', pos, 'automatic: no answer from explorer');
+      } else if (!this.offlineWarned) {
+        // The phone is silent: maybe a fall, maybe a dead zone or an empty battery. The rover does not leave on its own;
+        // the base decides (radio, satellite phone, beacon), with his last known position.
+        this.offlineWarned = true;
+        await this.raiseAlert('alarm', 'offline',
+          'Phone offline: no data and no answer. Try the radio or the satellite phone, then send QrX16 to his last position if there is still no contact.', pos);
+      }
     }
   }
 
@@ -553,6 +563,7 @@ export class Engine {
       await q("UPDATE robots SET status='idle', target_lat=NULL, target_lon=NULL WHERE id='QrX16' AND status <> 'en_route'");
     }
     this.incident = null;
+    this.offlineWarned = false;
     this.carrying = false;
     this.promptedAt = null;
     this.phase = 'normal';
