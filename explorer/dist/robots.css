@@ -1,0 +1,71 @@
+/* Robots in action (robots.js), shared by phone and Base Station */
+.rbx { display: grid; gap: 10px; }
+.rbx-rover, .rbx-guard { color: #221c15; border: 1.5px solid var(--ink, #221c15); border-radius: 8px; background: var(--card, #f6f0e2); padding: 8px 10px 6px; }
+.rbx-h { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.rbx-h b { font-family: var(--display, sans-serif); letter-spacing: .06em; }
+.rbx-t { flex: 1; }
+.rbx-eta { font-weight: 700; }
+.rbx-sub { font-size: 12px; color: var(--ink-2, #5d5040); margin-top: 2px; }
+.rbx-scene { display: block; width: 100%; height: auto; }
+.rbx .dune.d1 { fill: #e3cfa3; } .rbx .dune.d2 { fill: #d8bd86; }
+.rbx .track { stroke: #b89a62; stroke-width: 1.5; stroke-dasharray: 3 5; }
+.rbx .tent { fill: #c2581f; stroke: #221c15; stroke-width: 1.5; } .rbx .tent-door { fill: #221c15; }
+.rbx .lbl { font-size: 9px; fill: #5d5040; font-family: var(--mono, monospace); }
+.rbx .me circle, .rbx .me rect { fill: #3b5f8a; } .rbx .me path, .rbx .me line { stroke: #221c15; stroke-width: 2; }
+.rbx .me, .rbx .me-lbl { transition: transform 1.9s linear; }
+.rbx .me.wave > * { animation: rbx-wave .8s ease-in-out infinite; }
+.rv { transition: transform 1.9s linear; }
+.rv-body { fill: #e0601f; stroke: #221c15; stroke-width: 1.5; }
+.rv-cab { fill: #f3ead8; stroke: #221c15; stroke-width: 1.5; } .rv-win { fill: #2b2a1d; }
+.rv-mast { stroke: #221c15; stroke-width: 1.5; } .rv-beacon { fill: #5a5148; }
+.rv-light { fill: #f3ead8; }
+.rv-wheel circle { fill: #2b2620; } .rv-wheel line { stroke: #8a7d6c; stroke-width: 1.2; }
+.rv-crates, .rv-rider, .rv-dust { display: none; }
+.rv-crates rect { fill: #a07a45; stroke: #221c15; stroke-width: 1; }
+.rv-rider circle, .rv-rider rect { fill: #3b5f8a; }
+.rv.cargo .rv-crates, .rv.aboard .rv-rider { display: inline; }
+.rv.moving .rv-dust { display: inline; }
+.rv-dust circle { fill: #d8bd86; opacity: .7; animation: rbx-dust .6s linear infinite; }
+.rv-dust circle:nth-child(2) { animation-delay: .2s; } .rv-dust circle:nth-child(3) { animation-delay: .4s; }
+.rv.moving .rv-wheel > * { animation: rbx-spin .5s linear infinite; transform-box: view-box; }
+.rv.moving .rv-beacon { fill: #f0a020; animation: rbx-blink .8s steps(1) infinite; }
+.rv.horn .rv-light, .rv.horn .rv-beacon { fill: #ffd34d; animation: rbx-blink .25s steps(1) infinite; }
+.rv.unload .rv-crates { animation: rbx-bob .7s ease-in-out infinite; }
+.rbx-radar { display: block; width: 150px; height: 150px; margin: 0 auto; }
+.rbx-radar .ring { fill: none; stroke: #b89a62; stroke-dasharray: 2 4; } .rbx-radar .ring:not(.in) { fill: #e9dbb9; stroke-dasharray: none; }
+.rbx-radar .sweep { animation: rbx-sweep 4s linear infinite; } .rbx-radar .sweep path { fill: rgba(77, 106, 39, .22); }
+.gd { transition: transform 1.9s linear; }
+.gd-body { fill: #4d6a27; stroke: #221c15; stroke-width: 1.2; } .gd-eye { fill: #f3ead8; }
+.gd-pulse { fill: none; stroke: #4d6a27; opacity: 0; }
+.rbx-guard.alert { border-color: var(--danger, #a3231a); }
+.rbx-guard.alert .gd-body { fill: #a3231a; }
+.rbx-guard.alert .gd-pulse { stroke: #a3231a; animation: rbx-pulse 1s ease-out infinite; }
+.rbx-guard.alert .sweep path { fill: rgba(163, 35, 26, .2); }
+.rbx-guard.alert .rbx-t { color: var(--danger, #a3231a); font-weight: 600; }
+.rbx .snake path { fill: none; stroke: #a3231a; stroke-width: 1.8; stroke-linecap: round; } .rbx .snake circle { fill: #a3231a; }
+@keyframes rbx-spin { to { transform: rotate(360deg); } }
+@keyframes rbx-dust { from { transform: translateX(0); opacity: .8; } to { transform: translateX(-10px); opacity: 0; } }
+@keyframes rbx-blink { 50% { fill: #5a5148; } }
+@keyframes rbx-bob { 50% { transform: translateY(-3px); } }
+@keyframes rbx-wave { 50% { transform: translateY(-2px); } }
+@keyframes rbx-sweep { to { transform: rotate(360deg); } }
+@keyframes rbx-pulse { from { r: 6; opacity: .9; } to { r: 16; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rbx * { animation: none !important; transition: none !important; } }
+
+/* Supplies against the next drop (OrbitMission.outlookHtml) */
+.ol-h { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+.ol { list-style: none; margin: 0; padding: 0; }
+.ol li { display: grid; grid-template-columns: 1fr 90px 52px 78px; align-items: center; gap: 0 8px; padding: 5px 0; border-bottom: 1px dashed rgba(127, 110, 80, .4); font-size: 13px; }
+.ol .ol-u { grid-column: 1 / -1; font-size: 11px; opacity: .7; }
+.ol-bar { height: 6px; background: rgba(127, 110, 80, .25); border-radius: 3px; overflow: hidden; }
+.ol-bar i { display: block; height: 100%; background: #6f8a3a; }
+.ol-tight .ol-bar i { background: #d28a12; } .ol-short .ol-bar i { background: #c0392b; }
+.ol-v { text-align: right; } .ol-s { font-size: 12px; text-align: right; }
+.ol-short .ol-s { color: #c0392b; font-weight: 700; } .ol-tight .ol-s { color: #b97a0c; }
+
+/* Storm line (phone cockpit, Base Station weather) */
+.storm { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 10px 0; border: 2px solid #a3231a; border-radius: 8px; background: #fbe9e4; color: #4a0f0a; }
+.storm svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.storm b { display: block; font-size: 16px; } .storm span { font-size: 12px; }
+.storm.soon { animation: storm-flash 1.2s steps(1) infinite; }
+@keyframes storm-flash { 50% { background: #f3c9be; } }

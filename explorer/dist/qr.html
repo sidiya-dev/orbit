@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ORBIT · Gear QR codes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #111; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { margin: 0 0 18px; color: #555; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+    .card { border: 1px dashed #999; border-radius: 10px; padding: 10px; text-align: center; break-inside: avoid; }
+    .card img { width: 140px; height: 140px; image-rendering: pixelated; }
+    .card b { display: block; font-size: 14px; margin-top: 6px; }
+    .card code { font-size: 11px; color: #555; }
+    button { font: inherit; padding: 8px 14px; margin-bottom: 16px; }
+    @media print { button { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>ORBIT · Gear QR codes</h1>
+  <p id="sub">Cut out and stick on each item. Scan them in the Pack tab.</p>
+  <button onclick="print()">Print</button>
+  <div id="grid" class="grid"></div>
+  <script src="/vendor/qrcode.js"></script>
+  <script>
+    (async () => {
+      const H = { headers: { 'x-explorer-token': localStorage.getItem('orbit-key') || '' } };
+      const trips = await fetch('/api/trips', H).then((r) => r.json());
+      if (!trips.length) return;
+      const p = await fetch(`/api/trips/${trips[0].id}/packlist`, H).then((r) => r.json());
+      document.getElementById('sub').textContent = `Trip: ${p.trip.name}. Cut out and stick on each item, then scan them in the Pack tab.`;
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      document.getElementById('grid').innerHTML = p.gear.map((g) => {
+        const qr = qrcode(0, 'M');
+        qr.addData(g.qr_code);
+        qr.make();
+        return `<div class="card"><img alt="QR ${esc(g.qr_code)}" src="${qr.createDataURL(6, 2)}"><b>${esc(g.name)}</b><code>${esc(g.qr_code)}</code></div>`;
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

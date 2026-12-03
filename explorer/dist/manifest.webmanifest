@@ -1,0 +1,13 @@
+{
+  "name": "ORBIT Explorer",
+  "short_name": "ORBIT",
+  "description": "Guardian angel for an explorer in extreme conditions.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ece3cf",
+  "theme_color": "#ece3cf",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
