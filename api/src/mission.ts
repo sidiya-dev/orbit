@@ -4,7 +4,7 @@ import { BODY_SPEED } from './fuel.js';
 /**
  * Mission clock: "Seul dans le Namib", 121 days alone during the austral summer.
  * It runs at the demo speed (same as his body and the batteries): one real minute = BODY_SPEED mission minutes,
- * so a mission day lasts 2.4 real hours at 10×. Day 1 starts at 06:00 on 15 November.
+ * so at 72× a mission day lasts 20 real minutes: a jury sees dawn, the hot hours, sunset and night in one review. Day 1 starts at 06:00 on 15 November.
  */
 export const MISSION_DAYS = 121;
 const DAY_MS = 86_400_000;
@@ -17,7 +17,14 @@ export interface MissionStart { realStart: number; speed: number }
 
 export async function missionStart(): Promise<MissionStart> {
   const [row] = await q<{ value: MissionStart }>("SELECT value FROM settings WHERE key = 'mission'");
-  if (row) return { ...row.value, speed: BODY_SPEED };
+  if (row) {
+    if (row.value.speed === BODY_SPEED) return row.value;
+    // Demo speed changed: keep the mission exactly where it is (same day and hour), then run at the new speed.
+    const now = Date.now();
+    const m = { realStart: now - ((now - row.value.realStart) * row.value.speed) / BODY_SPEED, speed: BODY_SPEED };
+    await q("UPDATE settings SET value = $1 WHERE key = 'mission'", [JSON.stringify(m)]);
+    return m;
+  }
   const m = { realStart: Date.now(), speed: BODY_SPEED };
   await q("INSERT INTO settings (key, value) VALUES ('mission', $1) ON CONFLICT (key) DO NOTHING", [JSON.stringify(m)]);
   return m;

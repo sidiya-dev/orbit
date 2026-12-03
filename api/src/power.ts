@@ -9,7 +9,8 @@ import { CABLES } from './packlist.js';
  */
 export interface Device { id: string; name: string; capacity_wh: number; level: number; charge_w: number; charging: boolean; sort: number; use_w: number; in_use: boolean }
 
-export const SPEED = Number(process.env.POWER_SPEED ?? 10); // 10 = ten minutes of charging per real minute
+// Same demo speed as the body and the mission clock (72 = one mission day in 20 real minutes, a jury review).
+export const SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 72);
 const EFFICIENCY = 0.85;
 
 // The charged items from the pack list, plus his phone and heart-rate strap. `gear` links pack items here.

@@ -159,7 +159,7 @@ export class Engine {
       react ? lerp(react.reaction_ms / (base?.m ?? DEFAULT_REACTION_MS), 1.1, 1.8) : 0,
       pulse && !moving ? lerp(pulse.heart_rate, 90, 125) : 0,
       gait ? lerp(gait.cadence_var, 0.15, 0.45) : 0,
-      lerp((now - since) / 3_600_000, 10, 16),
+      lerp(((now - since) * BODY_SPEED) / 3_600_000, 10, 16), // body hours awake
     );
     const fuel = computeFuel({
       now, awakeSince: since, dayFrom, heatIndexC: weather.heatIndexC, dayMaxC: weather.daily[0]?.maxTempC ?? weather.heatIndexC, fatigue,
@@ -240,7 +240,7 @@ export class Engine {
   private async adviseFuel(fuel: Fuel, now: number, pos: { lat: number; lon: number } | null) {
     for (const a of fuel.advice) {
       const last = this.adviceAt.get(a.key) ?? 0;
-      if (now - last < (20 / BODY_SPEED) * 60_000) continue; // 20 body-minutes
+      if (now - last < Math.max((20 / BODY_SPEED) * 60_000, 90_000)) continue; // 20 body-minutes, never more than one per 90 s
       this.adviceAt.set(a.key, now);
       this.io.to('explorer').emit('explorer:nudge', { key: a.key, params: a.params, message: a.text });
       if (a.severity === 'warning') await this.raiseAlert('warning', 'fuel', a.text, pos);

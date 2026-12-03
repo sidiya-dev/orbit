@@ -51,7 +51,7 @@ const L = (ml: number) => (ml / 1000).toFixed(1);
  * counts as SPEED minutes for his body. The body day starts at 06:00 of the mission day,
  * so need and intake are always counted over the same window.
  */
-export const BODY_SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 10);
+export const BODY_SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 72);
 function toBodyTime(i: FuelInput): FuelInput {
   const b = (ts: number) => i.now - (i.now - ts) * BODY_SPEED;
   // The body day is the mission day: it starts at 06:00 mission time (at most 24 body hours back).
