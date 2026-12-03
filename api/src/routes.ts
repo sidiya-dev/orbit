@@ -6,7 +6,7 @@ import { insertGear, q } from './db.js';
 import type { Engine } from './engine.js';
 import { generatePackList, minBatteryFor } from './packlist.js';
 import { createPhone, findPhone, listPhones, revokePhone } from './phones.js';
-import { draw, loadSources, loadStock } from './supplies.js';
+import { SEED as SUPPLY_SEED, draw, loadSources, loadStock } from './supplies.js';
 import { loadDevices, powerView } from './power.js';
 import { missionNow, setMissionDay } from './mission.js';
 import { BODY_SPEED } from './fuel.js';
@@ -649,7 +649,31 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     return m;
   });
 
-  // Routine intervals are in mission hours: at 10× a daily routine comes due every 2.4 real hours.
+  // ── Demo reset (HQ): a clean start for a jury. Mission back to a given day at 06:00, nothing open, everything charged. ──
+  app.post('/api/demo/reset', async (req, reply) => {
+    if (!requireHq(req, reply)) return;
+    const b = parse(z.object({ day: z.number().int().min(1).max(121).default(1) }), req.body ?? {}, reply);
+    if (!b) return;
+    await engine.resetForDemo();
+    await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open'");
+    await q("DELETE FROM settings WHERE key = 'stormSim'");
+    await q("UPDATE devices SET level = CASE WHEN id = 'bank' THEN 0.9 ELSE 1 END, charging = false, in_use = false");
+    await q('UPDATE tasks SET last_done_at = now()');
+    for (const it of SUPPLY_SEED) await q('UPDATE supplies SET qty = $2, updated_at = now() WHERE key = $1', [it.key, it.qty]);
+    await q("UPDATE robots SET lat = $1, lon = $2, target_lat = NULL, target_lon = NULL, status = 'idle', battery = 1, updated_at = now() WHERE id = 'QrX16'",
+      [config.camp.lat, config.camp.lon]);
+    const m = await setMissionDay(b.day ?? 1);
+    await engine.evaluate();
+    io.emit('mission:update', m);
+    io.emit('alerts:refresh', {});
+    io.emit('power:update', powerView(await loadDevices()));
+    io.emit('supplies:update', { reset: true });
+    io.emit('storm:update', null);
+    io.emit('task:done', {});
+    return { ok: true, mission: m };
+  });
+
+  // Routine intervals are in mission hours: at 72× a daily routine comes due every 20 real minutes.
   app.get('/api/tasks', async () => q(
     `SELECT *, (last_done_at IS NULL OR last_done_at + make_interval(secs => interval_hours * 3600 / $1) < now()) AS overdue,
             last_done_at + make_interval(secs => interval_hours * 3600 / $1) AS due_at

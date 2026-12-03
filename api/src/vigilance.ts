@@ -12,6 +12,7 @@ export interface VigilanceInput {
   moving: boolean;                 // walking right now
   overdueTasks: number;
   silenceS: number;
+  asleep?: boolean;                // mission night: lying still is sleep, not a collapse
   extra?: Factor[];                // water & food, from fuel.ts
 }
 
@@ -31,7 +32,7 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   };
 
   // 1. Immobility: no real movement for 5 → 15 minutes costs up to 35 points.
-  if (i.lastMotionAt !== null) {
+  if (i.lastMotionAt !== null && !i.asleep) {
     const still = (i.now - i.lastMotionAt) / 60000;
     add('immobile', 35 * lerp01(still, 5, 15), `no movement for ${still.toFixed(1)} min`);
   }

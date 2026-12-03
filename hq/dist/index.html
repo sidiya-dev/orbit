@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ORBIT · Base Station</title>
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/robots.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="11" r="1.5"/><path d="M12 12.5V21M8.5 7.5a5 5 0 0 1 7 0M5.8 4.8a9 9 0 0 1 12.4 0M9 21h6"/></symbol>
+      <symbol id="i-rover" viewBox="0 0 24 24"><path d="M4 9h16v6H4zM12 9V5.5M10 5.5h4"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></symbol>
+      <symbol id="i-heli" viewBox="0 0 24 24"><path d="M4 5h16M12 5v3"/><path d="M6 13c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5-2.2 3.5-5 3.5-5-1-5-3.5z"/><path d="M16 12.5h5M21 10.5v4M8 19.5h8M10 17v2.5M14 17v2.5"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h4L13 5v14l-5-4.5H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h4L13 5v14l-5-4.5H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></symbol>
+      <symbol id="l-normal" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+      <symbol id="l-nudged" viewBox="0 0 24 24"><path d="M12 3.5s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></symbol>
+      <symbol id="l-prompted" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.5 1.9c-.4.2-.5.5-.5.9M12 13.5v.01"/></symbol>
+      <symbol id="l-alarm" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.01"/></symbol>
+      <symbol id="l-scene" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+      <symbol id="l-return" viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="alarm-frame" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>ORBIT <span>Base Station</span></h1>
+        <p>Seul dans le Namib · explorer Stéphane Lévin</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="conn" class="pill pill-off">Offline</span>
+      <span id="mission" class="mission-pill mono" title="Mission time (demo speed)"></span>
+      <span id="clock" class="mono clock"></span>
+      <button id="sound-btn" class="btn btn-ghost" title="Browsers need one click before sound can play"><svg><use href="#i-mute"/></svg><span>Siren off</span></button>
+    </div>
+  </header>
+
+  <div id="alarm-banner" class="alarm-banner" role="alert" hidden>
+    <strong id="alarm-title">Explorer unresponsive</strong>
+    <span id="alarm-text"></span>
+  </div>
+
+  <section id="inc-bar" class="inc-bar" role="alert" hidden>
+    <div class="inc-info">
+      <span class="inc-eyebrow">Incident open · <span id="inc-time" class="mono">0:00</span></span>
+      <strong id="inc-title">Rescue in progress</strong>
+      <span id="inc-cause"></span>
+    </div>
+    <div class="inc-steps" id="inc-steps"></div>
+    <div class="inc-actions">
+      <button id="inc-close" class="inc-btn"><b>Close incident</b><small id="inc-close-sub">He is safe</small></button>
+    </div>
+  </section>
+  <main class="grid">
+    <section class="card vigilance">
+      <header class="card-h"><span class="no">01</span><h2>Vigilance</h2></header>
+      <div class="readout">
+        <span id="score" class="score mono">--</span><span class="of mono">/100</span>
+      </div>
+      <p id="level" class="level">Waiting for data</p>
+      <div id="gauge-segs" class="segs" aria-hidden="true"></div>
+      <ol id="ladder" class="ladder">
+        <li data-phase="normal"><svg class="lic" aria-hidden="true"><use href="#l-normal"/></svg><b>Normal</b><span>Signals within his range</span></li>
+        <li data-phase="nudged"><svg class="lic" aria-hidden="true"><use href="#l-nudged"/></svg><b>Nudged</b><span>Water and shade reminder</span></li>
+        <li data-phase="prompted"><svg class="lic" aria-hidden="true"><use href="#l-prompted"/></svg><b>Ça va ?</b><span>Phone asks out loud</span></li>
+        <li data-phase="alarm"><svg class="lic" aria-hidden="true"><use href="#l-alarm"/></svg><b>Alarm</b><span>No answer, base alerted</span></li>
+        <li data-phase="dispatched"><svg class="lic" aria-hidden="true"><use href="#i-rover"/></svg><b>Rover sent</b><span>QrX16 driving to him</span></li>
+        <li data-phase="on_scene"><svg class="lic" aria-hidden="true"><use href="#l-scene"/></svg><b>On scene</b><span>Rover is with him</span></li>
+        <li data-phase="returning"><svg class="lic" aria-hidden="true"><use href="#l-return"/></svg><b>Returning</b><span>Driving him to camp</span></li>
+        <li data-phase="safe"><svg class="lic" aria-hidden="true"><use href="#i-check"/></svg><b>Safe</b><span>Back at camp, close the incident</span></li>
+      </ol>
+      <div id="countdown" class="countdown mono" hidden></div>
+      <h3>What lowered the score</h3>
+      <ul id="factors" class="factors"><li class="muted">Nothing. All signals normal.</li></ul>
+    </section>
+
+    <section class="card map-card">
+      <header class="card-h">
+        <span class="no">02</span><h2>Sector map</h2>
+        <div class="legend">
+          <span><i class="dot dot-me"></i>Explorer</span><span><i class="dot dot-camp"></i>Camp</span>
+          <span><i class="dot dot-robot"></i>Robots</span><span><i class="dot dot-alert"></i>Alerts</span>
+        </div>
+      </header>
+      <div id="map"></div>
+    </section>
+
+    <section class="card actions">
+      <header class="card-h"><span class="no">03</span><h2>Command</h2></header>
+      <div id="rescue-box" class="rescue-box" hidden>
+        <p class="rescue-eyebrow">Incident open · <span id="incident-time" class="mono">0:00</span></p>
+        <strong id="rescue-headline">Rover on its way</strong>
+        <p id="rescue-detail" class="rescue-detail"></p>
+        <button id="board-btn" class="cmd cmd-warn" hidden><svg><use href="#i-rover"/></svg><span><b>Bring him back</b><small>If he can't tap, start the drive to camp</small></span></button>
+        <button id="close-btn" class="cmd cmd-ok" hidden><svg><use href="#i-check"/></svg><span><b>Close incident</b><small>He's safe. Write the report.</small></span></button>
+      </div>
+      <button id="ping-btn" class="cmd"><svg><use href="#i-radio"/></svg><span><b>Ping explorer</b><small>Phone asks « Stéphane, ça va ? »</small></span></button>
+      <button id="qrx-btn" class="cmd cmd-warn"><svg><use href="#i-rover"/></svg><span><b>Send QrX16</b><small>Rover drives to his position</small></span></button>
+      <button id="heli-btn" class="cmd cmd-danger"><svg><use href="#i-heli"/></svg><span><b>Call helicopter</b><small>To the landing zone</small></span></button>
+      <button id="pair-btn" class="cmd"><svg><use href="#i-check"/></svg><span><b>Pair a phone</b><small>Scan with Stéphane's phone camera</small></span></button>
+      <dl class="readouts">
+        <div><dt>Last signal</dt><dd id="last-seen" class="mono">—</dd></div>
+        <div><dt>Heart rate</dt><dd id="heart" class="mono">—</dd></div>
+        <div><dt>Phone battery</dt><dd id="battery" class="mono">—</dd></div>
+        <div><dt>Position</dt><dd id="position" class="mono">—</dd></div>
+        <div><dt>Trip</dt><dd id="trip">—</dd></div>
+        <div><dt>Distress beacon</dt><dd id="beacon" class="mono">off</dd></div>
+      </dl>
+      <div class="satbox">
+        <p class="send-h">Satellite phone <span id="sat-hq-state" class="tag">no call</span></p>
+        <div id="sat-hq-call" class="sat-hq-call" hidden>Stéphane is calling on the satellite phone · <b id="sat-hq-t" class="mono">00:00</b></div>
+        <ul id="sat-hq-msgs" class="sat-hq-msgs"></ul>
+        <form id="sat-hq-form" class="sat-hq-form"><input id="sat-hq-text" maxlength="300" placeholder="Message to Stéphane" autocomplete="off"><button class="btn">Send</button></form>
+      </div>
+    </section>
+
+    <section class="card weather">
+      <header class="card-h"><span class="no">04</span><h2>Weather</h2><span id="wx-source" class="tag"></span></header>
+      <div class="wx-now">
+        <div><b id="wx-temp" class="mono">--</b><small>Air °C</small></div>
+        <div><b id="wx-hi" class="mono">--</b><small>Heat index °C</small></div>
+        <div><b id="wx-rh" class="mono">--</b><small>Humidity %</small></div>
+        <div><b id="wx-wind" class="mono">--</b><small>Wind km/h</small></div>
+      </div>
+      <div id="storm" class="storm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17.5 15"/><path d="M12.5 12l-2.5 4h3l-2 4"/></svg><div><b id="storm-t"></b><span id="storm-d"></span></div></div>
+      <div id="wx-days" class="wx-days"></div>
+      <header class="card-h sub"><span class="no">10</span><h2>Water &amp; food</h2><span id="fuel-km" class="tag">0.0 km walked today</span></header>
+      <div class="fuel-row" id="hw">
+        <div class="fuel-top"><span class="fuel-name">Water</span><span class="mono"><b id="hw-have">0.0</b> / <span id="hw-goal">0.0</span> L goal</span><span id="hw-tag" class="fuel-tag">OK</span></div>
+        <div class="fuel-bar"><i id="hw-bar"></i><span id="hw-mark"></span></div>
+        <p id="hw-note" class="fuel-note"></p>
+      </div>
+      <div class="fuel-row" id="hf">
+        <div class="fuel-top"><span class="fuel-name">Food</span><span class="mono"><b id="hf-have">0</b> / <span id="hf-goal">0</span> kcal goal</span><span id="hf-tag" class="fuel-tag">OK</span></div>
+        <div class="fuel-bar"><i id="hf-bar"></i><span id="hf-mark"></span></div>
+        <p id="hf-note" class="fuel-note"></p>
+      </div>
+      <p id="fuel-advice" class="fuel-advice" hidden></p>
+      <p class="fuel-legend">Bar = logged against today's goal · tick = what his body has used so far (heat, distance, hours, fatigue)<span id="fuel-fatigue"></span></p>
+      <ol id="intake-list" class="intake-list"></ol>
+      <header class="card-h sub"><span class="no">11</span><h2>Supplies</h2><span id="sup-sum" class="tag"></span></header>
+      <div id="outlook" class="outlook"></div>
+      <ul id="sup-scen" class="sup-scen"></ul>
+      <div class="pw"><p class="send-h">Power <span id="pw-bank" class="tag"></span></p><ul id="pw-list" class="pw-list"></ul></div>
+      <table class="sup-table"><thead><tr><th>Item</th><th>Where</th><th>Qty</th></tr></thead><tbody id="sup-rows"></tbody></table>
+      <ul id="sup-src" class="sup-src"></ul>
+      <form id="send-form" class="send-form">
+        <p class="send-h">Send supplies with QrX16 <span class="tag">to his last position</span></p>
+        <div class="send-grid">
+          <label>Water <input type="number" name="water" min="0" max="40" step="1" value="0"> L</label>
+          <label>Food <input type="number" name="food" min="0" max="20000" step="250" value="0"> kcal</label>
+          <label>Gas <input type="number" name="gas_hours" min="0" max="10" step="0.5" value="0"> h</label>
+          <label>Dry wood <input type="number" name="wood_dry" min="0" max="10" step="1" value="0"> bundles</label>
+          <label>Fire starters <input type="number" name="fire_starters" min="0" max="100" step="5" value="0"></label>
+          <label>Tablets <input type="number" name="purif_tabs" min="0" max="100" step="5" value="0"></label>
+          <label>Salts <input type="number" name="salts" min="0" max="50" step="1" value="0"></label>
+          <label>First aid <input type="number" name="first_aid" min="0" max="30" step="1" value="0"></label>
+        </div>
+        <div class="send-act">
+          <button type="button" id="send-std" class="btn">Standard drop</button>
+          <button type="submit" id="send-go" class="btn" style="border-color:var(--signal);color:var(--signal)">Send with QrX16</button>
+        </div>
+        <p id="send-status" class="tag send-status"></p>
+      </form>
+    </section>
+
+    <section class="card timeline">
+      <header class="card-h"><span class="no">05</span><h2>Black box</h2><span class="tag">Last 30 min · lines at 70 and 50</span></header>
+      <svg id="chart" viewBox="0 0 600 140" preserveAspectRatio="none"></svg>
+    </section>
+
+    <section class="card alerts">
+      <header class="card-h"><span class="no">06</span><h2>Log</h2><span id="alert-count" class="tag"></span></header>
+      <ul id="alert-list" class="alert-list"><li class="muted">Quiet. No alerts.</li></ul>
+      <header class="card-h sub"><span class="no">09</span><h2>Incident reports</h2></header>
+      <ul id="incident-list" class="incident-list"><li class="muted">No incidents yet.</li></ul>
+    </section>
+
+    <section class="card fleet">
+      <header class="card-h"><span class="no">07</span><h2>Robots</h2></header>
+      <div id="robots-live" class="robots-live"></div>
+      <ul id="robot-list" class="robot-list"></ul>
+      <header class="card-h sub"><span class="no">08</span><h2>Camp routines</h2></header>
+      <ul id="task-list" class="task-list"></ul>
+    </section>
+  </main>
+
+  <details class="demo-tools">
+    <summary><svg class="ic"><use href="#i-flask"/></svg>Field simulator <span>play the explorer's phone</span></summary>
+    <div class="demo-row">
+      <label class="ms-jump">Mission day <input id="ms-day-in" type="number" min="1" max="121" value="1"></label>
+      <button class="btn" id="ms-jump">Jump to that day</button>
+      <button class="btn btn-primary" id="demo-reset" title="Closes the incident, clears alerts and storm, charges every device, refills stock, marks routines done, parks QrX16 at camp, and starts the chosen day at 06:00">Reset for a demo</button>
+      <button class="btn" id="storm-sim">Simulate a sandstorm in 20 min</button>
+      <button class="btn" id="storm-clear">Clear simulated storm</button>
+      <button class="btn" data-demo="walk">Healthy walk</button>
+      <button class="btn" data-demo="collapse">Collapse</button>
+      <button class="btn" data-demo="stop">Phone silent</button>
+      <button class="btn" data-demo="ok">Answer « ça va »</button>
+      <button class="btn btn-danger" data-demo="sos">SOS</button>
+      <span id="demo-status" class="muted small"></span>
+    </div>
+  </details>
+
+  <div id="toast-zone" aria-live="polite"></div>
+  <div id="rocket" aria-hidden="true"><span>To infinity and beyond</span></div>
+
+  <dialog id="pair-dlg" class="pair-dlg" aria-labelledby="pair-h">
+    <h2 id="pair-h">Paired phones</h2>
+    <form id="pair-new" class="pair-new">
+      <input id="pair-name" class="pair-name" maxlength="60" placeholder="Whose phone? e.g. Stéphane's iPhone" aria-label="Phone name" required>
+      <button class="cmd" type="submit">Pair a new phone</button>
+    </form>
+    <div id="pair-show" hidden>
+      <p>On that phone, open the camera, point it at this code and tap the link. <b>This code is shown only once.</b></p>
+      <img id="pair-qr" alt="Pairing QR code">
+      <p class="pair-alt">Or send this link to the phone:<br><code id="pair-link" class="mono pair-link"></code><br><button type="button" id="pair-copy" class="cmd">Copy link</button></p>
+      <p class="pair-alt">No camera? In the app, type this key:<br><code id="pair-key" class="mono"></code></p>
+      <p class="pair-warn">Anyone with this code can act as Stéphane. Don't show it on a projector.</p>
+    </div>
+    <ul id="phone-list" class="phone-list"></ul>
+    <form method="dialog"><button class="cmd">Close</button></form>
+  </dialog>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/robots.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

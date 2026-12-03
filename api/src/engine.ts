@@ -201,6 +201,8 @@ export class Engine {
       moving: (latest?.motion ?? 0) >= MOTION_THRESHOLD,
       overdueTasks: Number(overdue),
       silenceS: config.silenceS,
+      // At mission night he sleeps: stillness is expected. Silence, pulse and heat still count.
+      asleep: mission.phase === 'night' && (latest?.motion ?? 0) < MOTION_THRESHOLD,
       extra: fuel.penalties,
     });
 
@@ -523,6 +525,15 @@ export class Engine {
   }
 
   /** HQ closes the incident and writes the report. */
+  /** Demo reset (HQ): no incident, no pending nags, a short grace period so the jury starts on a calm screen. */
+  async resetForDemo() {
+    if (this.incident) await this.closeIncident('demo reset by base station');
+    this.phase = 'normal'; this.promptedAt = null; this.carrying = false;
+    this.adviceAt.clear(); this.stormWarned.clear(); this.storm = null;
+    this.quietUntil = Date.now() + QUIET_AFTER_CLOSE_MS;
+    this.emitRescue();
+  }
+
   async closeIncident(outcome = 'explorer safe at base camp') {
     if (!this.incident) return null;
     const openedAt = new Date(this.incident.openedAt);
