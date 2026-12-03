@@ -173,6 +173,13 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.get('/api/explorer/state', async () => engine.state ?? engine.evaluate());
 
   app.post('/api/explorer/ok', async () => engine.ack('explorer'));
+  // The phone's screen is about to lock (the browser will pause the app) or is back on.
+  app.post('/api/explorer/screen', async (req, reply) => {
+    const b = parse(z.object({ off: z.boolean() }), req.body, reply);
+    if (!b) return;
+    engine.screenOffAt = b.off ? Date.now() : null;
+    return { ok: true };
+  });
 
   // ── Water & food log ─────────────────────────────────────────
   const Intake = z.object({

@@ -47,6 +47,7 @@ export class Engine {
   private carrying = false;     // explorer is riding in QrX16
   private quietUntil = 0;
   private offlineWarned = false;
+  screenOffAt: number | null = null; // the phone said its screen locked: silence is expected for a while
   // After "I'm OK": don't nag again for 10 min unless he goes silent or gets clearly worse.
   private ackQuietUntil = 0;
   private ackScore = 100;
@@ -189,6 +190,7 @@ export class Engine {
         action: 'Ask base to bring the drop forward, or send it with QrX16.', params: { day: mission.day } });
     }
 
+    const pocketed = !!this.screenOffAt && lastSeen !== null && this.screenOffAt >= lastSeen - 10_000;
     const { score, level, factors } = computeScore({
       now,
       lastSeen,
@@ -201,10 +203,12 @@ export class Engine {
       heartRate: pulse?.heart_rate ?? null,
       moving: (latest?.motion ?? 0) >= MOTION_THRESHOLD,
       overdueTasks: Number(overdue),
-      silenceS: config.silenceS,
+      // Screen locked in his pocket: a longer silence is normal (30 min at camp, 10 min out on the trail).
+      silenceS: pocketed ? (supplies.atCamp ? 1800 : 600) : config.silenceS,
       // At mission night he sleeps: stillness is expected. Silence, pulse and heat still count.
       // Only at camp: lying still out in the desert at night could be a fall, so the rule stays on there.
-      asleep: mission.phase === 'night' && supplies.atCamp && (latest?.motion ?? 0) < MOTION_THRESHOLD,
+      // Screen locked: no sensor data is not proof he is lying still, so immobility waits too.
+      asleep: pocketed || (mission.phase === 'night' && supplies.atCamp && (latest?.motion ?? 0) < MOTION_THRESHOLD),
       extra: fuel.penalties,
     });
 
@@ -298,6 +302,7 @@ export class Engine {
 
   private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false) {
     // He just said he's fine: respect it, unless the phone went silent or he dropped a further 15 points.
+    if (!silent) this.offlineWarned = false; // back online: a new silence gets a new warning
     const heardRecently = now < this.ackQuietUntil && !silent && score > this.ackScore - 15;
     if (heardRecently) return;
     if (this.phase === 'normal' && score < 70) {

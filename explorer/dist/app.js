@@ -95,8 +95,8 @@
     shadeRest:{ fr: "Faites une pause à l'ombre et reposez-vous quelques minutes.", en: 'Take a break in the shade and rest a few minutes.' },
     hello:    { fr: 'ORBIT est avec vous.', en: 'ORBIT is with you.' },
     waterOver: {
-      en: (p) => p.lastHourMl > 1000 ? `You drank ${lit(p.lastHourMl)} litres in the last hour. That is more than your body can use. Stop drinking for now, and take some salt.` : `You have drunk ${lit(p.drunkMl)} litres today, but only lost about ${lit(p.needMl)}. Pause, and take some salt.`,
-      fr: (p) => p.lastHourMl > 1000 ? `Vous avez bu ${lit(p.lastHourMl, 'fr')} litres en une heure. C'est trop pour votre corps. Arrêtez de boire pour l'instant et prenez du sel.` : `Vous avez bu ${lit(p.drunkMl, 'fr')} litres aujourd'hui pour environ ${lit(p.needMl, 'fr')} perdus. Faites une pause et prenez du sel.` },
+      en: (p) => `You drank ${lit(p.lastHourMl)} litres in the last hour. That is faster than your body can use it. Slow down for a while, sip, and take some salt.`,
+      fr: (p) => `Vous avez bu ${lit(p.lastHourMl, 'fr')} litres en une heure. C'est plus vite que votre corps ne peut l'utiliser. Ralentissez, buvez par petites gorgées et prenez du sel.` },
     waterDry: {
       en: (p) => `You are about ${lit(p.deficitMl)} litres short. Stop in the shade and drink half a litre now.`,
       fr: (p) => `Il vous manque environ ${lit(p.deficitMl, 'fr')} litres. Arrêtez-vous à l'ombre et buvez un demi-litre maintenant.` },
@@ -476,6 +476,21 @@
       };
     });
   }
+  // ── In the pocket: the browser stops the app when the screen locks, so the phone tells base first.
+  // Base then expects a longer silence (30 min at camp, 10 min on the trail) instead of opening an incident.
+  // On the trail the screen is kept on (Wake Lock) so the walk keeps being watched.
+  let onTrail = false, wake = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !wake && 'wakeLock' in navigator && document.visibilityState === 'visible') { wake = await navigator.wakeLock.request('screen'); wake.onrelease = () => { wake = null; }; }
+      if (!on && wake) { await wake.release(); wake = null; }
+    } catch { /* not supported, or refused by the browser */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    const off = document.visibilityState === 'hidden';
+    if (key) fetch('/api/explorer/screen', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-explorer-token': key }, body: JSON.stringify({ off }) }).catch(() => {});
+    if (!off) void keepAwake(onTrail);
+  });
   // Run it when he comes back to the app (the "unlock"), if the last one is old.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !$('app').hidden && Date.now() - lastReactionAt > REACTION_EVERY_MS) {
@@ -1364,6 +1379,7 @@
     const parts = [nPack && `${nPack} item${nPack > 1 ? 's' : ''} to pack`, nCharge && `${nCharge} device${nCharge > 1 ? 's' : ''} to charge`, nOther && p.blockers.filter((b) => !/ not packed$|battery/.test(b)).join(' · ')].filter(Boolean);
     $('blockers').innerHTML = parts.length ? `<li>${esc(parts.join(' · '))}</li>` : '';
     const btn = $('depart-btn');
+    onTrail = !!p.trip.departed_at; void keepAwake(onTrail);
     if (p.trip.departed_at) { btn.disabled = true; btn.innerHTML = '<svg class="ic"><use href="#i-boot"/></svg>On the trail'; }
     else { btn.disabled = !p.departureUnlocked; btn.innerHTML = p.departureUnlocked ? 'Leave camp' : `<svg class="ic"><use href="#i-lock"/></svg>Locked · ${p.blockers.length} to fix`; }
   }

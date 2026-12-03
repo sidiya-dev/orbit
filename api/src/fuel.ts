@@ -95,15 +95,15 @@ export function computeFuel(real: FuelInput): Fuel {
   const advice: Advice[] = [];
   const penalties: Fuel['penalties'] = [];
 
-  if (lastHourMl > 1000 || (balanceMl > 1000 && drunkMl > 2000)) {
+  // Only the clear signal: more than the kidneys clear in one hour. The daily need is an estimate,
+  // and in the desert telling someone to stop drinking on an estimate is the riskier mistake.
+  if (lastHourMl > 1000) {
     water = 'over';
     advice.push({
       key: 'waterOver', severity: 'warning', params: { lastHourMl, drunkMl, needMl },
-      text: lastHourMl > 1000
-        ? `You drank ${L(lastHourMl)} L in the last hour. Kidneys clear about 1 L an hour. Stop drinking for now${saltsRecent ? '' : ' and take a salt sachet or eat something salty'}.`
-        : `You drank ${L(drunkMl)} L today but only lost about ${L(needMl)} L. Too much water dilutes your salt. Pause${saltsRecent ? '' : ', and take a salt sachet'}.`,
+      text: `You drank ${L(lastHourMl)} L in the last hour. Kidneys clear about 1 L an hour. Slow down for a while and sip${saltsRecent ? '' : ', and take a salt sachet or eat something salty'}.`,
     });
-    penalties.push({ key: 'water', penalty: lastHourMl > 1500 || balanceMl > 2000 ? 15 : 8, detail: `over-drinking: ${L(drunkMl)} L drunk, ${L(needMl)} L needed` });
+    penalties.push({ key: 'water', penalty: lastHourMl > 1500 ? 15 : 8, detail: `drinking fast: ${L(lastHourMl)} L in the last hour` });
   } else if (balanceMl < -1500) {
     water = 'dry';
     advice.push({ key: 'waterDry', severity: 'warning', params: { deficitMl: -balanceMl },

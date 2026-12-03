@@ -26,8 +26,11 @@
   <script>
     (async () => {
       const H = { headers: { 'x-explorer-token': localStorage.getItem('orbit-key') || '' } };
-      const trips = await fetch('/api/trips', H).then((r) => r.json());
-      if (!trips.length) return;
+      const sub = document.getElementById('sub');
+      const r = await fetch('/api/trips', H);
+      if (r.status === 401) { sub.textContent = 'Pair this phone first: open ORBIT and scan the code shown by the base station (Pair a phone). Then come back to this page.'; return; }
+      const trips = await r.json();
+      if (!Array.isArray(trips) || !trips.length) { sub.textContent = 'No trip yet. Plan one in the Pack tab, then come back to print its tags.'; return; }
       const p = await fetch(`/api/trips/${trips[0].id}/packlist`, H).then((r) => r.json());
       document.getElementById('sub').textContent = `Trip: ${p.trip.name}. Cut out and stick on each item, then scan them in the Pack tab.`;
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
