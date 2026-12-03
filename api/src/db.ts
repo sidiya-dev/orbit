@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS devices (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, capacity_wh DOUBLE PRECISION NOT NULL, level DOUBLE PRECISION NOT NULL,
   charge_w DOUBLE PRECISION NOT NULL, charging BOOLEAN NOT NULL DEFAULT false, sort INT NOT NULL DEFAULT 0
 );
+ALTER TABLE alerts ADD COLUMN IF NOT EXISTS topic TEXT;  -- same topic = a newer alert replaces the open one
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS use_w DOUBLE PRECISION NOT NULL DEFAULT 0;  -- power drawn while in use
 ALTER TABLE devices ADD COLUMN IF NOT EXISTS in_use BOOLEAN NOT NULL DEFAULT false;
 -- Satellite phone text messages between Stéphane and the base station.

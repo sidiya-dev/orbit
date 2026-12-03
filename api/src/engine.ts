@@ -247,7 +247,7 @@ export class Engine {
       if (now - last < Math.max((20 / BODY_SPEED) * 60_000, 90_000)) continue; // 20 body-minutes, never more than one per 90 s
       this.adviceAt.set(a.key, now);
       this.io.to('explorer').emit('explorer:nudge', { key: a.key, params: a.params, message: a.text });
-      if (a.severity === 'warning') await this.raiseAlert('warning', 'fuel', a.text, pos);
+      if (a.severity === 'warning') await this.raiseAlert('warning', 'fuel', a.text, pos, 'fuel:' + a.key.replace(/(Over|Dry|Low|Repeat|Empty)$/, ''));
     }
     // Once the problem is gone, the next one can be announced straight away.
     for (const k of [...this.adviceAt.keys()]) if (!k.startsWith('sup:') && !fuel.advice.some((a) => a.key === k)) this.adviceAt.delete(k);
@@ -279,7 +279,7 @@ export class Engine {
       : st.kind === 'sandstorm' ? 'Stay at camp or shelter behind QrX16. Cover your face and eyes, peg the tent down.'
       : 'Keep out of dry river beds: they flood fast. Stay on high ground.';
     const level = stage === 'ahead' ? 'warning' : 'alarm';
-    await this.raiseAlert(level, 'storm', `${what} expected ${when}${detail ? ` (${detail})` : ''}.${st.simulated ? ' [simulated]' : ''}`, pos);
+    await this.raiseAlert(level, 'storm', `${what} expected ${when}${detail ? ` (${detail})` : ''}.${st.simulated ? ' [simulated]' : ''}`, pos, 'storm');
     this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: `${what} ${when}`, severity: level, params: {}, message: `${what} ${when}${detail ? `, ${detail}` : ''}. ${advice}` });
   }
 
@@ -291,7 +291,7 @@ export class Engine {
       if (now - (this.adviceAt.get(k) ?? 0) < every * 60_000) continue;
       this.adviceAt.set(k, now);
       this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: sc.title, severity: sc.severity, params: sc.params, message: `${sc.title}. ${sc.action}` });
-      if (sc.severity !== 'info') await this.raiseAlert(sc.severity, 'supplies', `${sc.title}: ${sc.text} ${sc.action}`, pos);
+      if (sc.severity !== 'info') await this.raiseAlert(sc.severity, 'supplies', `${sc.title}: ${sc.text} ${sc.action}`, pos, 'sup:' + sc.key);
     }
     for (const k of [...this.adviceAt.keys()]) if (k.startsWith('sup:') && !sup.scenarios.some((s) => 'sup:' + s.key === k)) this.adviceAt.delete(k);
   }
@@ -579,10 +579,15 @@ export class Engine {
     this.io.emit('rescue:update', { phase: this.phase, incident: this.incident });
   }
 
-  async raiseAlert(level: 'info' | 'warning' | 'alarm', kind: string, message: string, pos: { lat: number; lon: number } | null) {
+  /** `topic`: a repeating warning (food, water, a storm, a supply problem). A newer one replaces the open one, so the base sees only the latest. */
+  async raiseAlert(level: 'info' | 'warning' | 'alarm', kind: string, message: string, pos: { lat: number; lon: number } | null, topic?: string) {
+    if (topic) {
+      const old = await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open' AND topic=$1 RETURNING id", [topic]);
+      if (old.length) this.io.emit('alerts:refresh', {});
+    }
     const [alert] = await q(
-      'INSERT INTO alerts (level, kind, message, lat, lon) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [level, kind, message, pos?.lat ?? null, pos?.lon ?? null],
+      'INSERT INTO alerts (level, kind, message, lat, lon, topic) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+      [level, kind, message, pos?.lat ?? null, pos?.lon ?? null, topic ?? null],
     );
     this.io.emit('alert:raised', alert);
     return alert;
