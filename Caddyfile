@@ -1,0 +1,35 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# The explorer app needs these sensors; allow them for our own origin only.
+		Permissions-Policy "accelerometer=(self), gyroscope=(self), geolocation=(self), camera=(self), microphone=(self), bluetooth=(self)"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /socket.io/* {
+		reverse_proxy api:3000
+	}
+
+	# Star Command (HQ dashboard)
+	redir /hq /hq/
+	handle_path /hq/* {
+		root * /srv/hq
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Explorer PWA
+	handle {
+		root * /srv/explorer
+		try_files {path} /index.html
+		file_server
+	}
+}

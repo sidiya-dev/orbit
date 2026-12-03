@@ -1,0 +1,16 @@
+# Production on a VPS that already has a shared reverse proxy (nginx) on 80/443.
+# The proxy terminates HTTPS and forwards to orbit-web:80 over the shared Docker network.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# with DOMAIN=:80 in .env (plain HTTP inside the Docker network).
+# Optional: only for a server that already runs a reverse proxy. On a fresh server, plain docker-compose.yml
+# is enough (Caddy gets the HTTPS certificate itself). PROXY_NETWORK = the proxy's Docker network.
+services:
+  caddy:
+    container_name: orbit-web
+    ports: !reset []
+    networks: [default, proxy]
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:-portfilio_default}
+    external: true
