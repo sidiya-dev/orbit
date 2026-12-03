@@ -285,7 +285,7 @@
       const bpm = parseHeartRate(e.target.value);
       if (!bpm) return; // 0 = strap not in contact with skin
       heart.bpm = bpm;
-      heart.at = Date.now();
+      heart.at = Date.now(); heart.simulated = false; $('v-hr-u').textContent = 'bpm';
       $('v-hr').textContent = bpm;
     });
     await ch.startNotifications();
@@ -324,7 +324,8 @@
     const t = { ...m };
     if (position) Object.assign(t, position);
     if (battery != null) t.battery = battery;
-    if (heart.bpm != null && Date.now() - heart.at < 15000) t.heartRate = heart.bpm;
+    // Only a real Bluetooth strap reaches base and the score. The demo strap's pulse stays on this phone.
+    if (heart.device && !heart.simulated && heart.bpm != null && Date.now() - heart.at < 15000) t.heartRate = heart.bpm;
     // The reaction result goes into the queue with this reading, so it can't be lost offline.
     if (pendingReactionMs != null) { t.reactionMs = pendingReactionMs; pendingReactionMs = null; }
     $('v-cadence').textContent = m.cadence ?? '--';
@@ -1271,10 +1272,10 @@
     if (!real) {
       const m = readMotion();
       const moving = (m.cadence ?? 0) > 40 || (m.motion ?? 0) > 0.6;
-      const target = (moving ? 112 : 72) + (new Date().getHours() >= 11 && new Date().getHours() <= 16 ? 8 : 0);
+      const target = (moving ? 112 : 72) + (missionCfg && OrbitMission.at(missionCfg)?.phase === 'day' ? 8 : 0);
       strap.bpm += (target - strap.bpm) * 0.15 + (Math.random() - 0.5) * 4;
-      heart.bpm = Math.round(strap.bpm); heart.at = Date.now();
-      $('v-hr').textContent = heart.bpm;
+      heart.bpm = Math.round(strap.bpm); heart.at = Date.now(); heart.simulated = true;
+      $('v-hr').textContent = heart.bpm; $('v-hr-u').textContent = 'bpm, simulated';
     }
     strap.hist.push(heart.bpm); if (strap.hist.length > 60) strap.hist.shift();
     renderStrap();
@@ -1297,7 +1298,7 @@
     try { await api('/power/strap/use', { method: 'POST', body: { on } }); } catch (err) { toast(err.message); return; }
     strap.on = on; store.set('strap', on);
     clearInterval(strap.tick);
-    if (on) { strap.tick = setInterval(strapBeat, 1000); strapBeat(); setHeartUi('Strap on', true); $('hrs-info').textContent = 'Reading your pulse every second. Base station sees it live.'; }
+    if (on) { strap.tick = setInterval(strapBeat, 1000); strapBeat(); setHeartUi('Strap on', true); $('hrs-info').textContent = heart.device ? 'Reading your pulse every second. Base station sees it live.' : 'Simulated pulse: no Bluetooth strap paired. Shown here only, not sent to base and not scored. Pair a real strap below.'; }
     else { if (!heart.device) { heart.bpm = null; $('v-hr').textContent = '--'; } setHeartUi('No strap connected'); strap.hist = []; $('hrs-info').textContent = 'Strap off. Base station no longer sees your pulse.'; }
     renderStrap();
   }

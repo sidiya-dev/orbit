@@ -1,43 +1,134 @@
-# ORBIT – The Explorer's Guardian Angel
+# ORBIT
 
-Practice project on the Nuit de l'Info 2018 challenge: digital assistance for an explorer alone in the Namib desert.
+> Stéphane Lévin passe 121 jours seul dans le désert du Namib.
+> Personne à côté de lui pour remarquer qu'il ralentit, qu'il n'a pas bu, qu'il est parti sans le bon câble.
+> ORBIT, c'est ce quelqu'un.
 
-## Run it (locally or on the VPS)
+Projet d'entraînement sur le sujet de la Nuit de l'Info 2018 : « L'assistance numérique d'un explorateur en conditions extrêmes ».
+
+- Le téléphone de Stéphane : https://orbit.51-170-128-214.sslip.io
+- La base (le QG) : https://orbit.51-170-128-214.sslip.io/hq/
+- Les étiquettes QR du matériel : https://orbit.51-170-128-214.sslip.io/qr.html
+
+**Pour entrer.** La base et le téléphone sont protégés : seul le téléphone de Stéphane a le droit de parler à la base. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Pair a phone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
+
+---
+
+## Avant de lire le code, lisez le sujet avec nous
+
+Quand on a ouvert le sujet, une phrase nous a arrêtés : l'assistance doit demander **le moins d'effort possible** à l'explorateur. Un homme épuisé à 47 °C ne remplit pas de formulaire. Il ne pense pas à cocher « j'ai bu ». Et surtout, il est le plus mal placé pour juger s'il va bien : la fatigue extrême abîme d'abord le jugement.
+
+On a donc posé une règle pour tout le projet : **ORBIT regarde, Stéphane vit.** Le téléphone mesure tout seul ce qu'il peut mesurer (mouvement, démarche, pouls, silence), et ne demande quelque chose à Stéphane que quand c'est vraiment utile.
+
+La deuxième idée est venue plus tard, en relisant la partie sur la base : Stéphane n'est pas seul face à une appli. Il y a une équipe, deux robots, un hélicoptère. ORBIT n'est pas un écran, c'est **le lien entre tout ce monde-là**.
+
+## Ce que vous allez voir
+
+**Sur le téléphone de Stéphane**
+
+- **Un score de vigilance sur 100**, recalculé toutes les 5 secondes. Il part de 100 et perd des points pour chaque signe inquiétant : immobile depuis trop longtemps, démarche irrégulière, réflexes plus lents que *ses* réflexes habituels (pas ceux d'une moyenne), chaleur ressentie, pouls trop haut au repos (seulement avec une vraie ceinture cardio Bluetooth), routines oubliées. Chaque point perdu est expliqué : on ne voulait pas d'une boîte noire.
+- **L'escalade.** Sous 70, un conseil (« mets-toi à l'ombre »). Sous 50, le téléphone parle : « Stéphane, ça va ? », et il peut répondre à voix haute. Sans réponse en 60 secondes, la base est alertée. Sans réponse en 3 minutes, le rover QrX16 part tout seul vers sa dernière position et le ramène au camp.
+- **L'eau et la nourriture, comme un corps.** Pas un minuteur « bois toutes les heures » : un besoin calculé à partir de la chaleur, des kilomètres marchés et de la fatigue. Et ORBIT prévient aussi quand il boit **trop** : au-delà d'un litre par heure, les reins ne suivent plus et le sel du sang chute. C'est le bug que nous a signalé notre premier testeur (« j'ai bu beaucoup, et l'appli me dit de boire et de prendre du sel en même temps ») qui nous a fait reprendre toute cette partie.
+- **Le GO / NO-GO avant chaque sortie.** Neuf vérifications : le corps, la météo et les tempêtes, l'heure (on ne part pas en plein midi), les jours de mission restants, le sac, les batteries, les réserves, le rover. Chaque ligne dit pourquoi. Et le bouton « Départ » refuse vraiment de partir sur un NO-GO.
+- **Le sac.** Chaque objet a une étiquette QR ; on la scanne en le mettant dans le sac. Un objet présent mais déchargé ne compte pas comme prêt : la radio à 20 % bloque le départ. Et dès qu'un appareil rechargeable part, les câbles deviennent obligatoires : c'est la « connectique adaptée » du sujet.
+- **Les deux robots, en direct.** QrX16 (le 4x4 mule) se télécommande, livre, et vient chercher Stéphane. CH2019 tourne autour du camp et signale les serpents. On les voit bouger, pas seulement une ligne de texte.
+
+**À la base**
+
+- Le score de Stéphane, sa position, l'historique des 30 dernières minutes (la « boîte noire »).
+- Une barre d'incident visible dès qu'il y a un problème, avec les étapes du sauvetage et un bouton clair pour le clore.
+- Les tempêtes annoncées (rafales de 60 km/h et plus, orages, fortes pluies), avec un compte à rebours.
+- Les réserves du camp jusqu'au prochain ravitaillement, sur toute la mission.
+
+## Le temps de la démo
+
+Une vraie journée de Stéphane dure 24 heures ; votre visite en dure peut-être vingt minutes. On a donc accéléré **une seule horloge pour tout le projet** : à 72×, **une journée de mission passe en 20 minutes**. Une heure de mission, c'est 50 secondes.
+
+Pendant votre visite, vous verrez donc l'aube, les heures chaudes (le GO / NO-GO dit « attendre »), le coucher du soleil, puis la nuit, où ORBIT laisse Stéphane dormir et ne garde que les alertes dangereuses. Le corps, les batteries, les routines et le calendrier de mission tournent tous sur cette même horloge, pour que rien ne se contredise.
+
+Une seule chose reste en temps réel, volontairement : l'immobilité. Si Stéphane tombe, on ne veut pas attendre qu'une « heure de mission » passe. La nuit de mission, en revanche, rester immobile, c'est dormir : ORBIT ne compte plus l'immobilité, mais continue de surveiller le silence du téléphone, le pouls et la chaleur.
+
+## Un parcours de 15 minutes
+
+1. **Ouvrez la base** (`/hq/`) avec le code qu'on vous a donné, puis le « Field simulator ». Choisissez le jour 1 et cliquez sur **Reset for a demo** : la mission repart à 06:00, tout est chargé, rien n'est ouvert.
+2. **Appairez un téléphone** : « Pair a phone » dans la base, puis scannez le QR code. Un vrai téléphone, c'est mieux (les capteurs ont besoin du HTTPS, c'est déjà le cas). Marchez quelques pas : le score remonte.
+3. **Préparez la sortie** dans l'onglet *Pack*. Regardez le GO / NO-GO changer à chaque objet coché, et à chaque batterie qui se charge.
+4. **Logguez un verre d'eau, puis trois litres d'un coup.** Le premier rassure ORBIT, le second l'inquiète, pour une bonne raison.
+5. **Dans le simulateur, lancez « Simulate a sandstorm »** : l'alerte arrive sur le téléphone et à la base, avec le bon conseil (rester au camp, s'abriter derrière QrX16).
+6. **Cliquez sur « Collapse »** et ne répondez pas au « ça va ? ». Suivez l'escalade jusqu'au départ du rover, puis fermez l'incident depuis la barre rouge de la base.
+
+## Pourquoi ces choix techniques
+
+On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
+
+| Choix | Pourquoi |
+|---|---|
+| **Une PWA en JavaScript simple**, sans framework | Le téléphone de Stéphane est loin de tout. Une page légère, qui s'installe sur l'écran d'accueil et se charge sans réseau grâce au service worker, vaut mieux qu'une application lourde. |
+| **Fastify + Socket.IO** (TypeScript) | Une alerte doit arriver tout de suite, dans les deux sens : la base voit le score bouger, le téléphone reçoit le « ça va ? » sans recharger. Socket.IO se reconnecte tout seul quand le réseau revient. |
+| **PostgreSQL** | Tout ce qui arrive est gardé : mesures, alertes, incidents. C'est ce qui permet la boîte noire et le rapport d'incident à la fin d'un sauvetage. |
+| **Le moteur de règles côté serveur** | Le téléphone peut se casser, tomber, s'éteindre. Le serveur, lui, continue de compter, et c'est justement quand le téléphone se tait qu'il doit agir (le silence fait tomber le score à 25). |
+| **Un simulateur de robots séparé** | QrX16 et CH2019 parlent à l'API comme le feraient de vrais robots, avec leur propre clé. Le jour où un vrai robot existe, rien ne change côté serveur. |
+| **Open-Meteo** | Une vraie météo du Namib, gratuite, sans clé, avec les rafales heure par heure dont on a besoin pour les tempêtes. |
+| **Caddy + Docker Compose** | Une commande pour tout lancer, et le HTTPS automatique, obligatoire pour lire les capteurs d'un téléphone. |
+| **zod** | Tout ce qui entre dans l'API est vérifié. Une mesure absurde ne doit pas déclencher un sauvetage. |
+
+## Ce qu'on n'a pas encore fait (et qu'on ferait ensuite)
+
+On préfère vous le dire avant que vous le trouviez :
+
+- **L'itinéraire de sortie** : tracer le chemin prévu sur la carte et alerter si Stéphane s'en écarte de plus de 500 m.
+- **La preuve des routines** : une valeur de pouls ou de poids pour le bilan du matin, une photo pour les panneaux solaires, plutôt qu'une simple case à cocher.
+- **L'interface entièrement en français.** Pour l'instant, seules la voix et l'écran « ça va ? » le sont.
+- **Le pouls de démonstration est simulé.** Sans ceinture Bluetooth appairée, l'écran du cardio affiche un pouls simulé, marqué comme tel. Il reste sur le téléphone : il n'est ni envoyé à la base, ni compté dans le score.
+- **La météo réelle suit l'heure réelle**, pas l'heure de mission accélérée : à midi de mission, il peut faire la température d'un soir de Namibie.
+
+---
+
+## Pour lancer le projet
+
 ```bash
-cp .env.example .env      # then change the secrets
+cp .env.example .env      # puis changez les secrets
 docker compose up -d --build
 ```
-- Explorer app: `https://<DOMAIN>/`
-- Star Command (HQ): `https://<DOMAIN>/hq/`
-- API: `https://<DOMAIN>/api/health`
 
-On the VPS: point a DNS A record at the server, set `DOMAIN` in `.env`, and open ports 80 and 443. Caddy gets the HTTPS certificate on its own. HTTPS is required for phone sensors.
+- Le téléphone : `https://<DOMAIN>/`
+- La base : `https://<DOMAIN>/hq/`
+- L'API : `https://<DOMAIN>/api/health`
 
-## Services
-| Service | Role |
+Sur un serveur : un enregistrement DNS A vers la machine, `DOMAIN` dans `.env`, les ports 80 et 443 ouverts. Caddy s'occupe du certificat.
+
+| Service | Rôle |
 |---|---|
-| `caddy` | HTTPS, serves `explorer/dist` and `hq/dist`, proxies `/api` and `/socket.io` |
-| `api` | Fastify + Socket.IO + vigilance engine (TypeScript) |
+| `caddy` | HTTPS, sert `explorer/dist` et `hq/dist`, relaie `/api` et `/socket.io` |
+| `api` | Fastify, Socket.IO et le moteur de vigilance (TypeScript) |
 | `db` | PostgreSQL 16 |
-| `sim` | Moves robot QrX16 when dispatched; CH2019 patrols camp and spots snakes |
+| `sim` | Fait rouler QrX16 quand on l'envoie, fait patrouiller CH2019 autour du camp |
 
-## Vigilance engine
-Every 5 s the server computes a 0–100 score from immobility, gait irregularity, reaction time vs. the explorer's own baseline, heat index (live Open-Meteo weather) and overdue tasks. Silence (no data) forces it to 25.
+### Où regarder dans le code
 
-Escalation: score < 70 → nudge · < 50 → "Stéphane, ça va ?" · no answer → HQ alarm · still none → QrX16 auto-dispatched. Shorten the timings in `.env` for demos.
+| Fichier | Ce qu'il fait |
+|---|---|
+| `api/src/vigilance.ts` | Le score sur 100, signe par signe |
+| `api/src/engine.ts` | L'escalade, le sauvetage, les conseils eau et nourriture, les tempêtes |
+| `api/src/fuel.ts` | Le besoin en eau et en nourriture, calculé comme un corps |
+| `api/src/mission.ts` | L'horloge des 121 jours |
+| `api/src/routes.ts` | L'API, dont le GO / NO-GO (`/api/trips/:id/verdict`) |
+| `api/src/packlist.ts` | Ce qu'il faut emporter selon la durée de la sortie |
+| `explorer/dist/` | Le téléphone de Stéphane |
+| `hq/dist/` | La base |
+| `sim/index.mjs` | Les robots |
 
-## Main API
-| Method | Path | |
+### Les routes principales
+
+| Méthode | Chemin | |
 |---|---|---|
 | POST | `/api/telemetry` | `{lat, lon, motion, cadence, cadenceVar, reactionMs, battery}` |
-| GET | `/api/explorer/state` | score, level, phase, factors |
-| POST | `/api/explorer/ok` · `/api/sos` | explorer answers / SOS |
-| GET | `/api/weather` | live Namib weather + 5-day forecast |
-| GET/POST | `/api/trips` · `/api/trips/:id/packlist` · `/verdict` · `/depart` | trip planning |
-| POST | `/api/packlist/scan` | `{tripId, code}` from QR scan |
-| POST | `/api/gear/:id/battery` | `{battery}` 0..1 |
-| GET/POST | `/api/tasks` · `/api/tasks/:id/done` | mission routines |
-| GET | `/api/alerts` · `/api/blackbox?minutes=30` | alert feed, replay |
-| POST | `/api/hq/ping` · `/api/hq/dispatch` · `/api/alerts/:id/ack` | HQ actions (`x-hq-token` if `HQ_TOKEN` set) |
-
-Socket events: `state:update`, `telemetry:update`, `alert:raised`, `explorer:nudge`, `explorer:prompt`, `explorer:ok`, `dispatch`, `robot:position`, `packlist:update`. Connect with `auth: { role: 'explorer' | 'hq', token }`.
+| GET | `/api/explorer/state` | score, niveau, phase, facteurs |
+| POST | `/api/explorer/ok` · `/api/sos` | Stéphane répond, ou appelle à l'aide |
+| GET | `/api/weather` · `/api/storm` | météo du Namib, tempête à venir |
+| GET | `/api/mission` | jour de mission, heure, phase du jour |
+| GET/POST | `/api/trips` · `/api/trips/:id/packlist` · `/verdict` · `/depart` | préparer une sortie |
+| POST | `/api/packlist/scan` | `{tripId, code}` depuis un scan QR |
+| GET/POST | `/api/tasks` · `/api/tasks/:id/done` | routines de mission |
+| GET | `/api/alerts` · `/api/blackbox?minutes=30` | alertes, boîte noire |
+| POST | `/api/hq/ping` · `/api/hq/dispatch` · `/api/rescue/close` · `/api/demo/reset` | actions de la base (`x-hq-token`) |
