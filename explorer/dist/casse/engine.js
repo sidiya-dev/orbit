@@ -10,12 +10,18 @@ const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
 const rand = (min, max) => min + Math.random() * (max - min);
 
 export const powerups = {
-  wide: { label: 'flex-grow', color: '#3fbf7f', weight: 24 },
-  multi: { label: 'fork()', color: '#4f8ff7', weight: 22 },
-  fire: { label: '!important', color: '#ff5a36', weight: 15 },
-  slow: { label: 'debounce', color: '#9a7cf0', weight: 14 },
-  shield: { label: 'try {}', color: '#1fb5d1', weight: 17 },
-  life: { label: 'lives++', color: '#e8638a', weight: 6 },
+  wide: { label: 'Raquette large', color: '#3fbf7f', weight: 24 },
+  multi: { label: 'Multi-balle', color: '#4f8ff7', weight: 22 },
+  fire: { label: 'Perce-tout', color: '#ff5a36', weight: 15 },
+  slow: { label: 'Ralenti', color: '#9a7cf0', weight: 14 },
+  shield: { label: 'Bouclier', color: '#1fb5d1', weight: 17 },
+  life: { label: 'Vie +1', color: '#e8638a', weight: 6 },
+};
+
+// Game events set off by breaking certain parts of the base (not drops).
+export const EVENTS = {
+  storm: { label: 'Tempête : balle rapide', color: '#a3231a' },
+  narrow: { label: 'Raquette réduite', color: '#a3231a' },
 };
 
 function pickPowerup() {
@@ -115,7 +121,7 @@ export class Engine {
     this.drops.length = 0;
     this.particles.length = 0;
     this.texts.length = 0;
-    this.timers = { wide: 0, fire: 0, slow: 0 };
+    this.timers = { wide: 0, fire: 0, slow: 0, storm: 0, narrow: 0 };
     this.shield = false;
     this.playTime = 0;
     this.paddleX = (this.bounds.l + this.bounds.r) / 2;
@@ -135,12 +141,12 @@ export class Engine {
   get paddleW() {
     const { l, r } = this.bounds;
     const base = clamp((r - l) * 0.1, 96, 160);
-    return this.timers.wide > 0 ? base * 1.6 : base;
+    return (this.timers.wide > 0 ? base * 1.6 : base) * (this.timers.narrow > 0 ? 0.65 : 1);
   }
 
   get speed() {
     const base = clamp(this.H * 0.56, 330, 540);
-    return (base + Math.min(this.hits, 40) * 2.5) * (this.timers.slow > 0 ? 0.6 : 1);
+    return (base + Math.min(this.hits, 40) * 2.5) * (this.timers.slow > 0 ? 0.6 : 1) * (this.timers.storm > 0 ? 1.3 : 1);
   }
 
   move(x) {
@@ -153,7 +159,8 @@ export class Engine {
 
   serveDirection() {
     const { l, r } = this.bounds;
-    const angle = ((this.paddleX - l) / (r - l) - 0.5) * -1.1;
+    let angle = ((this.paddleX - l) / (r - l) - 0.5) * -1.1 + rand(-0.2, 0.2);
+    if (Math.abs(angle) < 0.15) angle = (Math.random() < 0.5 ? -1 : 1) * rand(0.15, 0.3); // never straight up
     return { vx: Math.sin(angle), vy: -Math.cos(angle) };
   }
 
@@ -207,7 +214,7 @@ export class Engine {
     for (const key of Object.keys(this.timers)) {
       if (this.timers[key] > 0) {
         this.timers[key] = Math.max(0, this.timers[key] - STEP);
-        if (this.timers[key] === 0 && key === 'wide') this.move(this.paddleX);
+        if (this.timers[key] === 0 && (key === 'wide' || key === 'narrow')) this.move(this.paddleX);
       }
     }
     this.updateDrops();
@@ -311,7 +318,9 @@ export class Engine {
       }
       if (hit.paddle) {
         const offset = clamp(hit.offset / (this.paddleW / 2), -1, 1);
-        const angle = offset * 1.05 + (offset === 0 ? rand(-0.08, 0.08) : 0);
+        let angle = offset * 1.05;
+        // A centre hit must not send the ball straight up and down forever.
+        if (Math.abs(angle) < 0.15) angle = (angle < 0 || (angle === 0 && Math.random() < 0.5) ? -1 : 1) * rand(0.15, 0.25);
         ball.vx = Math.sin(angle) * this.speed;
         ball.vy = -Math.abs(Math.cos(angle) * this.speed);
         this.chain = 0;
@@ -333,6 +342,17 @@ export class Engine {
       }
       ball.x = clamp(ball.x + Math.sign(ball.vx) * 0.001, l + R, r - R);
       ball.y = Math.max(t + R, ball.y + Math.sign(ball.vy) * 0.001);
+    }
+  }
+
+  // A broken part of the base can set off a storm event for a few seconds.
+  trigger(event, seconds) {
+    if (!(event in this.timers)) return;
+    this.timers[event] = seconds;
+    if (event === 'narrow') this.move(this.paddleX);
+    if (event === 'storm') for (const b of this.balls) {
+      const k = this.speed / Math.max(1, Math.hypot(b.vx, b.vy));
+      if (b.vx || b.vy) { b.vx *= k; b.vy *= k; }
     }
   }
 
@@ -511,12 +531,12 @@ export class Engine {
     ctx.save();
     ctx.font = `600 12px ${MONO}`;
     ctx.textBaseline = 'middle';
-    const parts = [`SCORE ${String(hud.score).padStart(6, '0')}`, `RECORD ${String(Math.max(hud.best, hud.score)).padStart(6, '0')}`];
+    const parts = [`POINTS ${String(hud.score).padStart(6, '0')}`, `RECORD ${String(Math.max(hud.best, hud.score)).padStart(6, '0')}`];
     if (this.chain > 1 && this.mode === 'playing') parts.push(`SÉRIE ×${Math.min(this.chain, 8)}`);
     for (const [key, max] of [['wide', 12], ['fire', 7], ['slow', 8]]) {
-      if (this.timers[key] > 0) parts.push(`${powerups[key].label} ${Math.ceil(this.timers[key])}s`);
+      if (this.timers[key] > 0) parts.push(`${(powerups[key] || EVENTS[key]).label} ${Math.ceil(this.timers[key])} s`);
     }
-    if (this.shield) parts.push('try {} armé');
+    if (this.shield) parts.push('Bouclier prêt');
     const text = parts.join('   ·   ');
     const y = this.H - 13;
     const w = ctx.measureText(text).width + 24;

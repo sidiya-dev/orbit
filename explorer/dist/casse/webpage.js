@@ -32,7 +32,9 @@ export class Webpage {
     // Only elements that are actually on screen and above the paddle zone count as bricks.
     this.targets = [...this.site.querySelectorAll('[data-brick]')].map((el) => {
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height || r.bottom > floor || r.right < 0 || r.left > innerWidth) return null;
+      // Anything the paddle zone covers cannot be hit: it is dimmed, so it never looks unbreakable.
+      if (!r.width || !r.height || r.bottom > floor || r.right < 0 || r.left > innerWidth) { el.classList.add('inert'); return null; }
+      el.classList.remove('inert');
       const hp = Number(el.dataset.hp) || 1;
       return { el, label: el.dataset.label || el.tagName.toLowerCase(), hp, maxHp: hp,
         x: r.left, y: r.top, w: r.width, h: r.height, color: colorOf(el) };

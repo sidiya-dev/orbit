@@ -26,6 +26,7 @@
       <div class="nav-actions">
         <button class="switch" id="sound-toggle" type="button" aria-pressed="true" data-brick data-label="<button>Son">Son</button>
         <button class="switch" id="particles-toggle" type="button" aria-pressed="true" data-brick data-label="<button>Effets">Effets</button>
+        <span class="o-sos" data-brick data-hp="2" data-event="narrow" data-label="<button>SOS">SOS</span>
       </div>
     </nav>
 
@@ -48,21 +49,20 @@
           <li data-brick data-label="<card>QrX16"><small>Rover QrX16</small><b>Garé au camp</b></li>
           <li data-brick data-label="<card>CH2019"><small>CH2019</small><b>Patrouille</b></li>
           <li data-brick data-label="<card>Météo"><small>Ressenti</small><b>41 °C</b></li>
-          <li class="o-alert" data-brick data-hp="2" data-label="<alert>Serpent"><small>Alerte</small><b>Serpent près du camp</b></li>
+          <li class="o-alert" data-brick data-hp="2" data-event="storm" data-label="<alert>Serpent"><small>Alerte</small><b>Serpent près du camp</b></li>
         </ul>
-        <p class="lede" data-brick data-hp="2" data-label="<p.lede>">Ceci est l’écran de la base ORBIT, figé et sans réseau. La balle frappe la vraie mise en page : tout ce qu’elle casse tombe, et les feuilles de style lâchent une à une. Aucun SOS, aucun rover : rien ici ne touche le vrai terrain.</p>
+        <p class="lede" data-brick data-hp="2" data-label="<p.lede>">L’écran de la base ORBIT, figé et sans réseau. Cassez l’alerte serpent : la tempête accélère la balle. Cassez le SOS : la raquette rétrécit. Le score de vigilance encaisse 6 coups.</p>
         <div class="hero-actions">
           <button id="start-game" class="btn btn-primary" type="button" data-brick data-label="<button>Casser">Casser la base</button>
           <span class="hint" data-brick data-label="<kbd>">ou appuyez sur <kbd>Espace</kbd></span>
         </div>
       </div>
-      <figure class="hero-figure o-score" data-brick data-hp="3" data-label="<div.score>85/100">
+      <figure class="hero-figure o-score" data-brick data-hp="6" data-label="<div.score>85/100">
         <span class="o-eyebrow">Vigilance de Stéphane</span>
         <span class="o-num">85<small>/100</small></span>
         <span class="o-level">Stable</span>
         <span class="o-bar" aria-hidden="true"><i></i></span>
         <span class="o-sub">Dernier signal il y a 3 s · Camp de base à 120 m</span>
-        <span class="o-sos">SOS</span>
         <figcaption><code>score.svg</code> · base ORBIT</figcaption>
       </figure>
     </header>

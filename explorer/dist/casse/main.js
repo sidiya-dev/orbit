@@ -6,8 +6,8 @@ const $ = (id) => document.getElementById(id);
 const site = $('site');
 const overlay = $('overlay');
 const toast = $('toast');
-const BEST_KEY = 'deconstruct.best';
-const PREFS_KEY = 'deconstruct.prefs';
+const BEST_KEY = 'orbit-casse.best';
+const PREFS_KEY = 'orbit-casse.prefs';
 
 const sfx = new Sfx();
 const prefs = { sound: true, particles: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
@@ -58,6 +58,10 @@ function onDestroyed(target, chain, ball) {
   state.bestChain = Math.max(state.bestChain, chain);
   if (hitByBall) sfx.break(chain);
   webpage.fall(target, ball);
+  // Some parts of the base fight back when they break.
+  const ev = target.el.dataset.event;
+  if (ev === 'storm') { engine.trigger('storm', 10); showToast('Alerte serpent cassée', 'La tempête se lève : balle plus rapide pendant 10 s.', true); }
+  if (ev === 'narrow') { engine.trigger('narrow', 10); showToast('SOS cassé', 'Plus de secours : raquette réduite pendant 10 s.', true); }
 
   const fallen = webpage.collapseLayers();
   if (fallen.length) {
@@ -72,7 +76,10 @@ function onDestroyed(target, chain, ball) {
 
 function onPowerup(type) {
   sfx.powerup();
-  if (type === 'life') state.lives = Math.min(5, state.lives + 1);
+  if (type === 'life') {
+    if (state.lives >= 5) showToast('Vies au maximum', '5 vies, pas une de plus.');
+    state.lives = Math.min(5, state.lives + 1);
+  }
   syncHud();
 }
 
@@ -133,7 +140,7 @@ function victory() {
   const isBest = saveBest();
   const grade = gradeRun();
   const rows = [
-    ['Score', state.score.toLocaleString() + (isBest ? ' (record)' : '')],
+    ['Score', state.score.toLocaleString('fr-FR') + (isBest ? ' (record)' : '')],
     ['Note', grade],
     ['Temps', formatTime(engine.playTime)],
     ['Éléments cassés', webpage.total],
@@ -180,7 +187,7 @@ function saveBest() {
 
 function stats() {
   return [
-    ['Score', state.score.toLocaleString()],
+    ['Score', state.score.toLocaleString('fr-FR')],
     ['Base cassée', pageGone()],
     ['Plus longue série', '×' + Math.min(state.bestChain, 8)],
   ];
@@ -332,7 +339,7 @@ showOverlay({
   kicker: 'Nuit de l’Info 2026',
   title: 'La base ORBIT est le niveau.',
   text: 'Une tempête de sable frappe la base. Déplacez la raquette en bas et cassez l’écran de la base : mots, liens, cartes, score. Chaque pièce touchée tombe, et les styles s’effondrent au fur et à mesure. Rien ici n’est relié au vrai terrain.',
-  stats: best ? [['Meilleur score', best.toLocaleString()]] : [],
+  stats: best ? [['Meilleur score', best.toLocaleString('fr-FR')]] : [],
   action: 'Casser la base',
   run: start,
 });

@@ -84,3 +84,30 @@ body { background: #ece3cf; }
 .d-layout .o-cards li { display: inline-block !important; margin: 0 8px 4px 0 !important; padding: 0 !important; }
 .d-layout .o-score { display: block !important; padding: 0 !important; min-height: 0; }
 .d-layout .o-sos { position: static; display: inline-block; width: auto; height: auto; }
+
+/* SOS: its own brick in the header. Breaking it shrinks the paddle. */
+.o-sos {
+  position: static; display: inline-grid; place-items: center; width: 44px; height: 30px;
+  border-radius: 999px; background: var(--danger); color: #fff; font: 700 15px var(--display); letter-spacing: .08em;
+}
+.o-score { position: relative; }
+/* Bricks that end up inside the paddle zone. */
+.inert { opacity: .35; }
+
+/* Keep the whole level above the paddle zone (the bottom third), down to 1280×720 projectors. */
+.orbit .hero { padding-top: clamp(10px, 2.5vh, 28px); align-items: start; }
+.orbit .headline { font-size: clamp(30px, min(4.6vw, 7vh), 72px); line-height: .98; }
+.orbit .o-cards { margin-top: 14px; gap: 8px; }
+.orbit .o-cards li { padding: 6px 10px; }
+.orbit .lede { margin: 12px 0 0; font-size: 14px; max-width: 620px; }
+.orbit .hero-actions { margin-top: 12px; }
+.orbit .o-score { min-height: 0; padding: 18px 20px 34px; }
+.orbit .o-num { font-size: clamp(56px, 9vh, 96px); }
+@media (max-height: 800px) {
+  .orbit .eyebrow { margin-bottom: 6px; }
+  .orbit .o-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .orbit .o-cards b { font-size: 14px; }
+}
+
+/* Narrow screens: the score card would sit in the paddle zone, so it is left out (as the original image was). */
+@media (max-width: 900px) { .orbit .o-score { display: none; } }
