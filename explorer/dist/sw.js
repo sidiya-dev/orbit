@@ -2,7 +2,7 @@
 // - App shell + bundled fonts/libraries: cached on install, so the app opens with no network.
 // - Map tiles: every tile viewed online is kept, so the camp area still shows offline.
 // - API and live socket always go to the network (they can't work offline anyway).
-const SHELL_CACHE = 'orbit-shell-v62';
+const SHELL_CACHE = 'orbit-shell-v64';
 const TILE_CACHE = 'orbit-tiles-v2'; // v1 could hold blocked (403) tiles
 const MAX_TILES = 600; // ~10 MB; enough for the camp sector at several zoom levels
 
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin !== location.origin) return;
   const isSocketClient = url.pathname === '/socket.io/socket.io.js';
-  if (url.pathname.startsWith('/casse/')) return; // the Casse-site game lives apart from the app
+  if (url.pathname.startsWith('/casse/') || url.pathname.startsWith('/traversee/')) return; // partner-challenge pages live apart from the app
   if (url.pathname.startsWith('/api/') || (url.pathname.startsWith('/socket.io/') && !isSocketClient)) return;
 
   // Bundled vendor files never change: cache first.

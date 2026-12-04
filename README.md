@@ -90,6 +90,12 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 | **zod** | Tout ce qui entre dans l'API est vérifié. Une mesure absurde ne doit pas déclencher un sauvetage. |
 | **Tout en français** | Stéphane est français, la base aussi : écrans, alertes, conseils et voix parlent sa langue. Dans un moment de fatigue, on ne doit pas avoir à traduire. La voix peut passer en anglais dans l'onglet Moi, pour les répétitions avec l'équipe. |
 
+## Défis partenaires, à côté d'ORBIT
+
+**Traversée sous la Manche (Getlink-Eurotunnel).** `/traversee/` : une page à part, à côté d'ORBIT. Elle lit le briefing public d'ORBIT (`/api/public/briefing`, sans clé, rien n'est écrit), garde la dernière copie sur le téléphone et a son propre service worker : elle s'ouvre et reste utilisable sans réseau. « Lancer la traversée » coupe vraiment la liaison 4 minutes (plus aucune requête). Événements : remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page et voix en anglais), pause en famille (quiz bilingue), retour côté français, sortie du tunnel ; « Événement suivant » fait avancer la démo. Le carnet de bord garde les mots notés sur le téléphone.
+
+**Casse-site (Capgemini).** `/casse/` : un casse-briques dont le niveau est l'écran de la base, figé et sans réseau. Lien depuis les outils de démo de la base.
+
 ## Ce qu'on n'a pas encore fait (et qu'on ferait ensuite)
 
 On préfère vous le dire avant que vous le trouviez :

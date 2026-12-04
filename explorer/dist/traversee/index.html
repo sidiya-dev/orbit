@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ece3cf">
+  <title>ORBIT · Traversée sous la Manche</title>
+  <meta name="description" content="ORBIT hors connexion : le briefing de Stéphane reste lisible pendant la traversée sous la Manche.">
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <span class="eyebrow" data-i18n="kicker">ORBIT · Défi Getlink-Eurotunnel</span>
+      <h1 data-i18n="title">Traversée sous la Manche</h1>
+    </div>
+    <span id="link" class="link on" data-i18n="online">En ligne</span>
+  </header>
+
+  <section id="crossing" class="crossing" hidden aria-live="polite">
+    <div class="cross-head">
+      <strong data-i18n="crossing">Traversée en cours</strong>
+      <b id="clock" class="mono">4:00</b>
+    </div>
+    <p id="event" class="event"></p>
+    <ol id="steps" class="steps" aria-label="Étapes de la traversée"></ol>
+    <div class="row">
+      <button type="button" id="next" class="btn" data-i18n="next">Événement suivant</button>
+      <button type="button" id="end" class="btn quiet" data-i18n="end">Terminer la traversée</button>
+    </div>
+  </section>
+
+  <main>
+    <section id="intro" class="card">
+      <p data-i18n="intro">Stéphane prépare sa sortie dans le Namib. Ici, sa famille suit le briefing d’ORBIT depuis le Shuttle : pendant 35 minutes sous la Manche, la connexion coupe. La page garde la dernière copie, note tout sur le téléphone et se resynchronise à la sortie.</p>
+      <button type="button" id="start" class="btn big" data-i18n="start">Lancer la traversée</button>
+      <p class="fine" data-i18n="startNote">Quatre minutes de démonstration. La liaison est réellement coupée : plus aucune requête ne part.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="briefing">Le briefing de Stéphane</h2>
+        <span id="fresh" class="fine"></span>
+      </div>
+      <div id="verdict" class="verdict"></div>
+      <dl class="facts">
+        <div><dt data-i18n="day">Jour de mission</dt><dd id="f-day" class="mono">--</dd></div>
+        <div><dt data-i18n="heat">Pic de chaleur</dt><dd id="f-heat" class="mono">--</dd></div>
+        <div><dt data-i18n="water">Eau en réserve</dt><dd id="f-water" class="mono">--</dd></div>
+        <div><dt data-i18n="pack">Sac</dt><dd id="f-pack" class="mono">--</dd></div>
+      </dl>
+      <ul id="checks" class="checks"></ul>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="log">Carnet de bord</h2>
+      <p class="fine" data-i18n="logNote">Un mot pour Stéphane ou une question pour la base : il est gardé sur ce téléphone et part dès que la liaison revient.</p>
+      <form id="note-form" class="note-form">
+        <input id="note" maxlength="140" autocomplete="off" data-i18n-ph="notePh" placeholder="Bonne route, Stéphane !">
+        <button class="btn" data-i18n="add">Noter</button>
+      </form>
+      <ul id="notes" class="notes"></ul>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="family">Pause en famille</h2>
+      <p class="fine" data-i18n="familyNote">Un quiz bilingue, sans réseau, pour passer le temps sous la mer.</p>
+      <button type="button" id="quiz-open" class="btn" data-i18n="play">Jouer au quiz</button>
+    </section>
+
+    <p class="fine foot"><a href="/" data-i18n="back">Ouvrir ORBIT</a></p>
+  </main>
+
+  <div id="quiz" class="quiz" role="dialog" aria-modal="true" aria-labelledby="quiz-h" hidden>
+    <div class="quiz-card">
+      <span class="eyebrow">Pause en famille · Family break</span>
+      <h2 id="quiz-h">Quiz bilingue · Bilingual quiz</h2>
+      <div id="quiz-body"></div>
+      <button type="button" class="btn quiet" data-q="close">Fermer · Close</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

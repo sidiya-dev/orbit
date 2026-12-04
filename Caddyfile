@@ -27,6 +27,7 @@
 	}
 
 	redir /casse /casse/
+	redir /traversee /traversee/
 
 	# Explorer PWA (a folder such as /casse/ serves its own index.html)
 	handle {
