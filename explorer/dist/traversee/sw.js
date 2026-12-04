@@ -1,6 +1,6 @@
 // The crossing page works with no network: its own files (and ORBIT's fonts) are cached on first visit.
 // The briefing itself is kept by the page in localStorage, so this worker never touches /api/.
-const CACHE = 'orbit-traversee-v5';
+const CACHE = 'orbit-traversee-v6';
 const FILES = ['./', './index.html', './app.js', './style.css', './game.js', '/vendor/fonts.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

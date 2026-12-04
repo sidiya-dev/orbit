@@ -16,10 +16,11 @@
   // ── Two languages ─────────────────────────────────────────────
   const T = {
     fr: {
-      kicker: 'ORBIT · Défi Getlink-Eurotunnel', title: 'Traversée sous la Manche', online: 'En ligne', offline: 'Hors connexion',
+      kicker: 'ORBIT · Défi Getlink-Eurotunnel', title: 'Traversée sous la Manche', online: 'En ligne', offline: 'Hors connexion', weak: 'Signal faible',
+      tries: (n, ok) => `Signal faible : ${n} essai${n > 1 ? 's' : ''}, ${ok} réussi${ok > 1 ? 's' : ''}. La dernière copie reste affichée.`, cut: 'Liaison coupée : aucune requête ne part. La page vit sur sa dernière copie.',
       crossing: 'Traversée en cours', next: 'Événement suivant', end: 'Terminer la traversée',
       intro: 'Stéphane prépare sa sortie dans le Namib. Ici, sa famille suit le briefing d’ORBIT depuis le Shuttle : pendant 35 minutes sous la Manche, la connexion coupe. La page garde la dernière copie, note tout sur le téléphone et se remet à jour à la sortie.',
-      start: 'Lancer la traversée', startNote: 'Quatre minutes de démonstration. La liaison est réellement coupée : plus aucune requête ne part.',
+      start: 'Lancer la traversée', startNote: 'Quatre minutes de démonstration : signal faible à l’embarquement, liaison réellement coupée dans le tunnel, puis retour progressif.',
       briefing: 'Le briefing de Stéphane', day: 'Jour de mission', heat: 'Pic de chaleur', water: 'Eau en réserve', pack: 'Sac',
       log: 'Carnet de bord', logNote: 'Un mot pour Stéphane, noté même sans réseau. Il reste sur ce téléphone.',
       notePh: 'Bonne route, Stéphane !', add: 'Noter', family: 'Pause en famille', familyNote: 'Un quiz bilingue et un jeu de saut, sans réseau, pour passer le temps sous la mer.',
@@ -28,10 +29,11 @@
       noteSaved: 'Noté sur le téléphone.', arrived: 'Arrivée. Liaison rétablie, briefing remis à jour.', startFirst: 'Déjà en traversée.',
     },
     en: {
-      kicker: 'ORBIT · Getlink-Eurotunnel challenge', title: 'Crossing under the Channel', online: 'Online', offline: 'Offline',
+      kicker: 'ORBIT · Getlink-Eurotunnel challenge', title: 'Crossing under the Channel', online: 'Online', offline: 'Offline', weak: 'Weak signal',
+      tries: (n, ok) => `Weak signal: ${n} attempt${n > 1 ? 's' : ''}, ${ok} got through. The last copy stays on screen.`, cut: 'Link cut: no request goes out. The page runs on its last copy.',
       crossing: 'Crossing in progress', next: 'Next event', end: 'End the crossing',
       intro: 'Stéphane is getting ready for his outing in the Namib. Here, his family follows ORBIT’s briefing from the Shuttle: for 35 minutes under the Channel, the connection drops. The page keeps the last copy, notes everything on the phone and catches up at the exit.',
-      start: 'Start the crossing', startNote: 'A four-minute demo. The link is really cut: no request goes out.',
+      start: 'Start the crossing', startNote: 'A four-minute demo: weak signal at boarding, link really cut in the tunnel, then a gradual return.',
       briefing: 'Stéphane’s briefing', day: 'Mission day', heat: 'Peak heat', water: 'Water in stock', pack: 'Pack',
       log: 'Logbook', logNote: 'A word for Stéphane, written even with no network. It stays on this phone.',
       notePh: 'Safe travels, Stéphane!', add: 'Save', family: 'Family break', familyNote: 'A bilingual quiz and a jumping game, no network needed, to pass the time under the sea.',
@@ -64,13 +66,26 @@
   function toast(msg) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4000); }
 
   // ── The link ──────────────────────────────────────────────────
-  const crossing = { active: false, offline: false };
-  const online = () => navigator.onLine && !crossing.offline;
+  // The link during the crossing: good → weak (slow, many requests lost) → cut in the tunnel → weak → good.
+  const crossing = { active: false, link: 'good', tries: 0, ok: 0 };
+  const online = () => navigator.onLine && crossing.link !== 'cut';
   function renderLink() {
-    const on = online();
-    $('link').className = 'link ' + (on ? 'on' : 'off');
-    $('link').textContent = t(on ? 'online' : 'offline');
+    const state = !navigator.onLine || crossing.link === 'cut' ? 'off' : crossing.link === 'weak' ? 'weak' : 'on';
+    $('link').className = 'link ' + state;
+    $('link').textContent = t(state === 'off' ? 'offline' : state === 'weak' ? 'weak' : 'online');
+    const d = $('link-detail');
+    if (d) d.textContent = !crossing.active ? '' : crossing.link === 'cut' ? t('cut') : crossing.link === 'weak' ? t('tries', crossing.tries, crossing.ok) : '';
   }
+  function setLink(state) { crossing.link = state; crossing.tries = 0; crossing.ok = 0; renderLink(); renderBriefing(); if (state === 'weak') void refresh(); }
+  // A weak signal, as in the Shuttle near the portals: each request waits 1.5–3 s and most are lost.
+  async function weakFetch(url) {
+    crossing.tries++; renderLink();
+    await new Promise((r) => setTimeout(r, 1500 + Math.random() * 1500));
+    if (crossing.link !== 'weak' || Math.random() < 0.65) throw new Error('lost');
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+    try { const r = await fetch(url, { cache: 'no-store', signal: ctl.signal }); crossing.ok++; renderLink(); return r; } finally { clearTimeout(to); }
+  }
+  setInterval(() => { if (crossing.active && crossing.link === 'weak') void refresh(); }, 6000);
   window.addEventListener('online', () => { renderLink(); void refresh(); });
   window.addEventListener('offline', renderLink);
 
@@ -81,7 +96,7 @@
   async function refresh() {
     if (!online()) { live = false; renderBriefing(); return; }
     try {
-      const r = await fetch('/api/public/briefing', { cache: 'no-store' });
+      const r = crossing.link === 'weak' ? await weakFetch('/api/public/briefing') : await fetch('/api/public/briefing', { cache: 'no-store' });
       if (!r.ok) throw new Error(String(r.status));
       brief = await r.json(); briefAt = Date.now(); live = true;
       store.set('brief', brief); store.set('briefAt', briefAt);
@@ -127,13 +142,13 @@
     if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([80, 60, 120, 60, 80]); } catch { /* none */ }
   };
   const EVENTS = [
-    { at: 0, fr: 'Embarquement. La liaison est coupée : la page continue avec sa dernière copie.', en: 'Boarding. The link is cut: the page keeps going with its last copy.', key: 'board', short: ['Embarquement', 'Boarding'], run: () => {} },
+    { at: 0, fr: 'Embarquement : le signal faiblit. La page réessaie toute seule et garde sa dernière copie.', en: 'Boarding: the signal is getting weak. The page retries by itself and keeps its last copy.', key: 'board', short: ['Embarquement', 'Boarding'], run: () => setLink('weak') },
     { at: 20, fr: 'Remous sous la Manche : l’écran tremble.', en: 'Rough water under the Channel: the screen shakes.', key: 'waves', short: ['Remous', 'Rough water'], run: shake },
-    { at: 40, fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', key: 'tunnel', short: ['Tunnel', 'Tunnel'], run: () => document.body.classList.add('tunnel') },
+    { at: 40, fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', key: 'tunnel', short: ['Tunnel', 'Tunnel'], run: () => { document.body.classList.add('tunnel'); setLink('cut'); } },
     { at: 80, fr: 'Contrôle britannique : la page passe en anglais.', en: 'UK border check: the page is now in English.', key: 'uk', short: ['Contrôle britannique', 'UK border'], run: () => { lang = 'en'; applyLang(); } },
     { at: 110, fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', key: 'family', short: ['Pause en famille', 'Family break'], run: () => openQuiz() },
     { at: 200, fr: 'Retour côté français : la page repasse en français.', en: 'Back on the French side: the page is French again.', key: 'fr', short: ['Retour en France', 'Back in France'], run: () => { lang = 'fr'; applyLang(); } },
-    { at: 225, fr: 'Sortie du tunnel : retour à la lumière.', en: 'Out of the tunnel: back to daylight.', key: 'exit', short: ['Sortie du tunnel', 'Tunnel exit'], run: () => document.body.classList.remove('tunnel') },
+    { at: 225, fr: 'Sortie du tunnel : retour à la lumière, le signal revient doucement.', en: 'Out of the tunnel: back to daylight, the signal is slowly coming back.', key: 'exit', short: ['Sortie du tunnel', 'Tunnel exit'], run: () => { document.body.classList.remove('tunnel'); setLink('weak'); } },
   ];
   let timer = null, startAt = 0, nextI = 0;
   function renderSteps() {
@@ -199,7 +214,7 @@
   }
   function startCrossing() {
     if (crossing.active) return toast(t('startFirst'));
-    crossing.active = crossing.offline = true;
+    crossing.active = true;
     renderLink(); renderBriefing();
     $('crossing').hidden = false; $('intro').hidden = true;
     startAt = Date.now(); nextI = 0;
@@ -210,7 +225,7 @@
   async function endCrossing() {
     if (!crossing.active) return;
     clearInterval(timer);
-    crossing.active = crossing.offline = false;
+    crossing.active = false; crossing.link = 'good';
     lang = 'fr'; applyLang();
     document.body.classList.remove('tunnel', 'shake');
     $('quiz').hidden = true; $('crossing').hidden = true; $('intro').hidden = false;

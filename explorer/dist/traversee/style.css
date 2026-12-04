@@ -118,3 +118,6 @@ body.tunnel .journey.under { filter: brightness(.72) saturate(.8); }
 .jump-head h2 { font-size: 20px; }
 .jump-canvas { display: block; width: 100%; aspect-ratio: 640 / 240; border: 1.5px solid var(--ink); background: #2a2622; touch-action: manipulation; cursor: pointer; }
 .jump-canvas:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+.link.weak { color: var(--watch); }
+.link-detail { margin: 0 0 8px; }

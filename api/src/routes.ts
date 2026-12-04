@@ -527,7 +527,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     type Level = 'ok' | 'wait' | 'nogo';
     const checks: { key: string; label: string; level: Level; detail: string }[] = [];
     const add = (key: string, label: string, level: Level, detail: string) => checks.push({ key, label, level, detail });
-    const n = (x: number) => +x.toFixed(1);
+    const n = (x: number) => String(+x.toFixed(1)).replace('.', ','); // for French text: 37,2 °C
 
     // 1. Safety: no rescue in progress.
     if (engine.phase !== 'normal' && engine.phase !== 'nudged') add('safety', 'Sécurité', 'nogo', engine.incident ? `incident ouvert (${engine.incident.cause}), la base doit d’abord le fermer` : `« ça va ? » en cours (${engine.phase})`);
@@ -578,7 +578,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
       haveKcal < needKcal && `vivres ${Math.round(haveKcal)} sur ${needKcal} kcal`,
       stock.salts < needSalts && `sels ${stock.salts} sur ${needSalts}`,
     ].filter(Boolean) as string[];
-    add('stock', 'Réserves', short.length ? 'nogo' : 'ok', short.length ? `pas assez en réserve : ${short.join(', ')}` : `eau ${n(haveL)} L, vivres ${Math.round(haveKcal)} kcal en réserve`);
+    add('stock', 'Réserves', short.length ? 'nogo' : 'ok', short.length ? `pas assez en réserve : ${short.join(', ')}` : `eau ${n(haveL)} L, vivres ${Math.round(haveKcal).toLocaleString('fr-FR')} kcal en réserve`);
 
     // 9. QrX16, when the trip needs it: free, at camp and charged.
     if (s.trip.with_robot) {
