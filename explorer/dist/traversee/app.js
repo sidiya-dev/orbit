@@ -22,11 +22,11 @@
       intro: 'Stéphane prépare sa sortie dans le Namib. Ici, sa famille suit le briefing d’ORBIT depuis le Shuttle : pendant 35 minutes sous la Manche, la connexion coupe. La page garde la dernière copie, note tout sur le téléphone et se remet à jour à la sortie.',
       start: 'Lancer la traversée', startNote: 'Quatre minutes de démonstration : signal faible à l’embarquement, liaison réellement coupée dans le tunnel, puis retour progressif.',
       briefing: 'Le briefing de Stéphane', day: 'Jour de mission', heat: 'Pic de chaleur', water: 'Eau en réserve', pack: 'Sac',
-      log: 'Carnet de bord', logNote: 'Un mot pour Stéphane, noté même sans réseau. Il reste sur ce téléphone.',
+      log: 'Carnet de bord', logNote: 'Un mot pour Stéphane, noté même sans réseau. Il attend sur ce téléphone et part vers la base dès que la liaison revient : Stéphane le lit dans ses messages satellite.', pending: 'en attente du réseau', sent: 'envoyé à Stéphane', notesSent: (n) => (n > 1 ? `${n} mots envoyés à Stéphane.` : 'Mot envoyé à Stéphane.'),
       notePh: 'Bonne route, Stéphane !', add: 'Noter', family: 'Pause en famille', familyNote: 'Un quiz bilingue et un jeu de saut, sans réseau, pour passer le temps sous la mer.',
       play: 'Jouer au quiz', jump: 'Saute, Shuttle !', back: 'Retour à ORBIT', fresh: (t, live) => (live ? `À jour · ${t}` : `Dernière copie · ${t}`), none: 'Pas encore de copie : ouvrez cette page une fois avec du réseau.',
       go: 'Feu vert', wait: 'Attendre', no: 'Ne pas partir', of: 'sur', packed: (p, t) => `${p} / ${t} prêts`,
-      noteSaved: 'Noté sur le téléphone.', arrived: 'Arrivée. Liaison rétablie, briefing remis à jour.', startFirst: 'Déjà en traversée.',
+      noteSaved: 'Noté. Il part dès que la liaison revient.', arrived: 'Arrivée. Liaison rétablie, briefing remis à jour.', startFirst: 'Déjà en traversée.',
     },
     en: {
       kicker: 'ORBIT · Getlink-Eurotunnel challenge', title: 'Crossing under the Channel', online: 'Online', offline: 'Offline', weak: 'Weak signal',
@@ -35,11 +35,11 @@
       intro: 'Stéphane is getting ready for his outing in the Namib. Here, his family follows ORBIT’s briefing from the Shuttle: for 35 minutes under the Channel, the connection drops. The page keeps the last copy, notes everything on the phone and catches up at the exit.',
       start: 'Start the crossing', startNote: 'A four-minute demo: weak signal at boarding, link really cut in the tunnel, then a gradual return.',
       briefing: 'Stéphane’s briefing', day: 'Mission day', heat: 'Peak heat', water: 'Water in stock', pack: 'Pack',
-      log: 'Logbook', logNote: 'A word for Stéphane, written even with no network. It stays on this phone.',
+      log: 'Logbook', logNote: 'A word for Stéphane, written even with no network. It waits on this phone and goes to the base as soon as the link is back: Stéphane reads it in his satellite messages.', pending: 'waiting for the network', sent: 'sent to Stéphane', notesSent: (n) => (n > 1 ? `${n} notes sent to Stéphane.` : 'Note sent to Stéphane.'),
       notePh: 'Safe travels, Stéphane!', add: 'Save', family: 'Family break', familyNote: 'A bilingual quiz and a jumping game, no network needed, to pass the time under the sea.',
       play: 'Play the quiz', jump: 'Jump, Shuttle!', back: 'Back to ORBIT', fresh: (t, live) => (live ? `Up to date · ${t}` : `Last copy · ${t}`), none: 'No copy yet: open this page once with a network.',
       go: 'Go', wait: 'Wait', no: 'Do not go', of: 'of', packed: (p, t) => `${p} / ${t} ready`,
-      noteSaved: 'Saved on the phone.', arrived: 'Arrived. Link back, briefing updated.', startFirst: 'Already crossing.',
+      noteSaved: 'Saved. It goes out as soon as the link is back.', arrived: 'Arrived. Link back, briefing updated.', startFirst: 'Already crossing.',
     },
   };
   // ORBIT's check details are French sentences. The page knows each one it can receive and
@@ -77,7 +77,7 @@
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-    renderLink(); renderBriefing(); renderSteps();
+    renderLink(); renderBriefing(); renderSteps(); if (typeof renderNotes === 'function') renderNotes();
   }
 
   // ── Voice and toast ───────────────────────────────────────────
@@ -132,6 +132,7 @@
       store.set('brief', brief); store.set('briefAt', briefAt);
     } catch { live = false; }
     renderBriefing();
+    if (live) void sendNotes();
   }
   const nf = (n, d = 0) => Number(n).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d });
   function renderBriefing() {
@@ -151,18 +152,37 @@
       `<li class="c-${esc(c.level)}"><b>${esc(lang === 'en' ? CHECK_EN[c.label] || c.label : c.label)}</b><span>${esc(detailText(c.detail))}</span></li>`).join('');
   }
 
-  // ── Logbook: kept on the phone ────────────────────────────────
-  let notes = store.get('notes', []);
+  // ── Logbook: written offline, sent to Stéphane when the link is back ──
+  // Each note waits on the phone with its own id; once ORBIT accepts it, it is marked sent and never sent twice.
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  let notes = store.get('notes', []).map((n) => ({ id: n.id || newId(), sent: !!n.sent, ...n }));
+  let sending = false;
+  async function sendNotes() {
+    if (sending || !online() || crossing.link === 'weak') return;
+    const waiting = notes.filter((n) => !n.sent);
+    if (!waiting.length) return;
+    sending = true; let done = 0;
+    for (const n of waiting) {
+      try {
+        const r = await fetch('/api/public/family-note', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: n.id, text: n.text, writtenAt: n.ts }) });
+        if (!r.ok) break; // rate limited or server down: try again on the next refresh
+        n.sent = true; done++;
+      } catch { break; }
+    }
+    sending = false;
+    store.set('notes', notes); renderNotes();
+    if (done) toast(t('notesSent', done));
+  }
   function renderNotes() {
     $('notes').innerHTML = notes.slice(-6).reverse().map((n) =>
-      `<li><span class="mono">${new Date(n.ts).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })}</span> ${esc(n.text)}</li>`).join('');
+      `<li><span class="mono">${new Date(n.ts).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })}</span> ${esc(n.text)} <small class="note-state ${n.sent ? 'sent' : 'pending'}">${t(n.sent ? 'sent' : 'pending')}</small></li>`).join('');
   }
   $('note-form').onsubmit = (e) => {
     e.preventDefault();
     const text = $('note').value.trim();
     if (!text) return;
-    notes.push({ text, ts: Date.now() }); store.set('notes', notes);
-    $('note').value = ''; renderNotes(); toast(t('noteSaved'));
+    notes.push({ id: newId(), text, ts: Date.now(), sent: false }); store.set('notes', notes);
+    $('note').value = ''; renderNotes(); toast(t('noteSaved')); void sendNotes();
   };
 
   // ── The crossing ──────────────────────────────────────────────
@@ -280,17 +300,28 @@
     { fr: 'Comment dit-on « eau » en anglais ?', en: 'What is « eau » in English?', a: [['Water', 'Water'], ['Wind', 'Wind'], ['Wave', 'Wave']], ok: 0 },
     { fr: 'Que fait le rover QrX16 si Stéphane ne répond plus ?', en: 'What does the QrX16 rover do if Stéphane stops answering?', a: [['Il dort', 'It sleeps'], ['Il part le chercher', 'It goes to find him'], ['Il chante', 'It sings']], ok: 1 },
     { fr: 'Comment dit-on « tunnel » en anglais ?', en: 'What is « tunnel » in English?', a: [['Tunnel', 'Tunnel'], ['Bridge', 'Bridge'], ['Boat', 'Boat']], ok: 0 },
+    { fr: 'Quelle est la longueur du tunnel sous la Manche ?', en: 'How long is the Channel Tunnel?', a: [['Environ 15 km', 'About 15 km'], ['Environ 50 km', 'About 50 km'], ['Environ 150 km', 'About 150 km']], ok: 1 },
+    { fr: 'À quelle profondeur sous la mer passe le tunnel, au plus bas ?', en: 'How deep under the sea does the tunnel go, at its lowest?', a: [['7 m', '7 m'], ['75 m', '75 m'], ['750 m', '750 m']], ok: 1 },
+    { fr: 'Que transporte le Shuttle ?', en: 'What does the Shuttle carry?', a: [['Des avions', 'Planes'], ['Des voitures et des cars', 'Cars and coaches'], ['Des bateaux', 'Boats']], ok: 1 },
+    { fr: 'Comment dit-on « sable » en anglais ?', en: 'What is « sable » in English?', a: [['Snow', 'Snow'], ['Salt', 'Salt'], ['Sand', 'Sand']], ok: 2 },
+    { fr: 'Comment dit-on « bonne nuit » en anglais ?', en: 'What is « bonne nuit » in English?', a: [['Good morning', 'Good morning'], ['Good night', 'Good night'], ['Good luck', 'Good luck']], ok: 1 },
+    { fr: 'Combien de jours dure la mission de Stéphane dans le Namib ?', en: 'How many days does Stéphane’s mission in the Namib last?', a: [['21', '21'], ['121', '121'], ['365', '365']], ok: 1 },
+    { fr: 'Que fait le robot CH2019 ?', en: 'What does the CH2019 robot do?', a: [['Il garde le camp', 'It guards the camp'], ['Il fait la cuisine', 'It cooks'], ['Il pilote l’hélicoptère', 'It flies the helicopter']], ok: 0 },
+    { fr: 'Quel animal vit dans le désert du Namib ?', en: 'Which animal lives in the Namib desert?', a: [['L’oryx', 'The oryx'], ['Le manchot', 'The penguin'], ['L’ours polaire', 'The polar bear']], ok: 0 },
   ];
-  let quiz = { i: 0, score: 0 };
-  function openQuiz() { quiz = { i: 0, score: 0 }; $('quiz').hidden = false; renderQuiz(); }
+  const PER_GAME = 8;
+  // Each game draws 8 of the questions, in a new order, so a family can play again on the next crossing.
+  const draw = () => { const a = QUIZ.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, PER_GAME); };
+  let quiz = { i: 0, score: 0, qs: [] };
+  function openQuiz() { quiz = { i: 0, score: 0, qs: draw() }; $('quiz').hidden = false; renderQuiz(); }
   function renderQuiz() {
-    const q = QUIZ[quiz.i], box = $('quiz-body');
+    const q = quiz.qs[quiz.i], box = $('quiz-body');
     if (!q) {
-      box.innerHTML = `<p class="q-big">${quiz.score} / ${QUIZ.length}</p><p class="q-en">${quiz.score >= 6 ? 'Bravo, l’équipage ! · Well done, crew!' : 'Bien joué, on recommence ? · Nice try, play again?'}</p>
+      box.innerHTML = `<p class="q-big">${quiz.score} / ${quiz.qs.length}</p><p class="q-en">${quiz.score >= 6 ? 'Bravo, l’équipage ! · Well done, crew!' : 'Bien joué, on recommence ? · Nice try, play again?'}</p>
         <div class="q-a"><button type="button" class="btn" data-q="again">Rejouer · Play again</button></div>`;
       return;
     }
-    box.innerHTML = `<p class="fine">Question ${quiz.i + 1} / ${QUIZ.length}</p><p class="q-big">${esc(q.fr)}</p><p class="q-en">${esc(q.en)}</p>
+    box.innerHTML = `<p class="fine">Question ${quiz.i + 1} / ${quiz.qs.length}</p><p class="q-big">${esc(q.fr)}</p><p class="q-en">${esc(q.en)}</p>
       <div class="q-a">${q.a.map(([f, e], k) => `<button type="button" class="btn ans" data-q="${k}">${esc(f)}${f !== e ? `<small>${esc(e)}</small>` : ''}</button>`).join('')}</div>`;
   }
   $('quiz').addEventListener('click', (e) => {
@@ -302,7 +333,7 @@
     const box = b.closest('.q-a');
     if (box.dataset.done) return;
     box.dataset.done = '1';
-    const q = QUIZ[quiz.i], right = Number(v) === q.ok;
+    const q = quiz.qs[quiz.i], right = Number(v) === q.ok;
     if (right) quiz.score++;
     b.classList.add(right ? 'ok' : 'bad');
     if (!right) box.children[q.ok].classList.add('ok');

@@ -43,7 +43,7 @@ export function roleOf(headers: Record<string, unknown>): 'hq' | 'explorer' | nu
   if (findPhone(headers['x-explorer-token'])) return 'explorer';
   return null;
 }
-const PUBLIC = new Set(['/api/health', '/api/config', '/api/public/briefing']);
+const PUBLIC = new Set(['/api/health', '/api/config', '/api/public/briefing', '/api/public/family-note']);
 
 function requireHq(req: FastifyRequest, reply: FastifyReply) {
   if (config.hqToken && req.headers['x-hq-token'] !== config.hqToken) {
@@ -609,6 +609,33 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   });
 
   // ── Mission routines ──────────────────────────────────────────
+  // ── Family notes from the Channel crossing page (public, write-only) ──
+  // A short word written in the Shuttle, sent once the link is back. It lands in the satellite message
+  // thread that Stéphane and the base already read, marked « La famille ». Limits keep it from being a spam pipe:
+  // 140 characters, 5 notes per 10 min per address, 60 per hour in all, and a note id is accepted only once.
+  const familyHits = new Map<string, number[]>();
+  const familyAll: number[] = [];
+  const familySeen = new Set<string>();
+  app.post('/api/public/family-note', async (req, reply) => {
+    const b = parse(z.object({
+      id: z.string().trim().min(8).max(64),
+      text: z.string().trim().min(1).max(140),
+      writtenAt: z.number().int().optional(),
+    }), req.body, reply);
+    if (!b) return;
+    if (familySeen.has(b.id)) return { ok: true, duplicate: true };
+    const now = Date.now();
+    const ip = String(req.headers['x-forwarded-for'] ?? req.ip).split(',')[0].trim();
+    const mine = (familyHits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+    while (familyAll.length && now - familyAll[0] > 3600_000) familyAll.shift();
+    if (mine.length >= 5 || familyAll.length >= 60) return reply.code(429).send({ error: 'Trop de messages, réessayez plus tard.' });
+    mine.push(now); familyHits.set(ip, mine); familyAll.push(now);
+    familySeen.add(b.id); if (familySeen.size > 2000) familySeen.delete(familySeen.values().next().value as string);
+    const [m] = await q('INSERT INTO sat_messages (sender, text) VALUES ($1, $2) RETURNING *', ['family', b.text]);
+    io.emit('sat:message', m);
+    return { ok: true };
+  });
+
   // ── Public briefing (read-only, no personal data): Stéphane's departure situation for La Maison's « Le Départ » table ──
   app.get('/api/public/briefing', async (_req, reply) => {
     const [trip] = await q<{ id: number; name: string; days: number; with_robot: boolean }>('SELECT id, name, days, with_robot FROM trips WHERE departed_at IS NULL ORDER BY id DESC LIMIT 1');

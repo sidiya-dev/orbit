@@ -61,7 +61,7 @@ Un bouton « Le quiz est prêt : jouer » apparaît. Le quiz ne s'ouvre jamais t
 
 ![Le quiz bilingue](docs/05-quiz.webp)
 
-Huit questions bilingues sur le tunnel et sur la mission de Stéphane, sans réseau. Le quiz se ferme de lui-même au retour côté français.
+Seize questions bilingues sur le tunnel, l'anglais et la mission de Stéphane ; chaque partie en tire huit au hasard, pour qu'une famille ne retombe pas sur les mêmes au prochain voyage. Sans réseau. Le quiz se ferme de lui-même au retour côté français.
 
 ### Saute, Shuttle !
 
@@ -82,7 +82,7 @@ La page est faite d'abord pour le téléphone : une colonne, de grands boutons, 
 ### Les petits détails
 
 - **Voix** : un interrupteur à côté du chrono lit chaque événement à voix haute. Il est coupé par défaut, le réglage est gardé.
-- **Carnet de bord** : un mot pour Stéphane, noté même sans réseau. Il reste sur le téléphone.
+- **Carnet de bord** : un mot pour Stéphane, noté même sans réseau. Il attend sur le téléphone (« en attente du réseau ») et part dès que la liaison revient (« envoyé à Stéphane ») : Stéphane le reçoit dans ses messages satellite, la base aussi, marqué « La famille ».
 - Les drapeaux, la mer, le ferry au-dessus du tunnel et les lumières du tunnel sont dessinés en SVG.
 
 ## Par rapport à la grille du défi
@@ -90,13 +90,13 @@ La page est faite d'abord pour le téléphone : une colonne, de grands boutons, 
 | Critère | Ce qu'on propose |
 | --- | --- |
 | Hors connexion ou dégradé | Service worker propre à la page, dernière copie du briefing gardée, signal faible simulé (lent et perdu), puis coupure réelle. |
-| Fonctions essentielles maintenues | Le briefing de Stéphane (verdict et vérifications) reste lisible, le carnet de bord marche sans réseau. |
+| Fonctions essentielles maintenues | Le briefing de Stéphane (verdict et vérifications) reste lisible, le carnet de bord marche sans réseau et ses mots arrivent à Stéphane au retour de la liaison. |
 | Réaction aux événements | Remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (anglais), retour en France (français), pause en famille (quiz et jeu). |
 | Clarté des messages | Une carte par événement avec son icône, l'état de la liaison toujours affiché, l'âge de la copie du briefing. |
 | Compréhension rapide | Un schéma du tunnel avec le train et les étapes numérotées, une liste d'étapes cochées. |
-| Activité pour les familles | Quiz bilingue de 8 questions et jeu « Saute, Shuttle ! », sans réseau. |
+| Activité pour les familles | Quiz bilingue (8 questions tirées parmi 16) et jeu « Saute, Shuttle ! », sans réseau. |
 | Bilingue | Toute la page passe en anglais, y compris le détail du briefing et la voix. |
-| Intégration au projet | Les données viennent d'ORBIT ; la page est reliée depuis le téléphone et la base. |
+| Intégration au projet | Les données viennent d'ORBIT ; les mots de la famille arrivent sur le téléphone de Stéphane et à la base ; la page est reliée depuis le téléphone et la base. |
 
 ## Technique
 
@@ -105,7 +105,7 @@ La page est faite d'abord pour le téléphone : une colonne, de grands boutons, 
 - `app.js` : les deux langues, la liaison (bonne, faible, coupée), le briefing, les événements, le quiz, le carnet de bord.
 - `game.js` : « Saute, Shuttle ! » en canvas.
 - `sw.js` : le service worker de la page (cache `orbit-traversee-v8`) ; il garde la page, ses scripts et les polices.
-- Données : `GET /api/public/briefing` d'ORBIT (lecture seule, sans clé, sans donnée personnelle), copié dans le `localStorage`.
+- Données : `GET /api/public/briefing` d'ORBIT (lecture seule, sans clé, sans donnée personnelle), copié dans le `localStorage`. Les mots du carnet partent par `POST /api/public/family-note` (140 caractères, nombre limité par adresse et par heure, chaque mot accepté une seule fois).
 - Le service worker du téléphone d'ORBIT ignore `/traversee/`, pour que les deux ne se gênent pas.
 
 ## Lancer le projet

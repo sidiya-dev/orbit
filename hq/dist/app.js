@@ -266,7 +266,7 @@
   // ── Satellite phone ───────────────────────────────────────────
   const hqTime = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const satLi = (m) => m.sender === 'system' ? `<li class="sys">${esc(m.text)} · ${hqTime(m.ts)}</li>`
-    : `<li class="${m.sender === 'hq' ? 'hq' : ''}">${esc(m.text)}<small>${m.sender === 'hq' ? 'La base' : 'Stéphane'} · ${hqTime(m.ts)}</small></li>`;
+    : `<li class="${m.sender === 'hq' ? 'hq' : m.sender === 'family' ? 'family' : ''}">${esc(m.text)}<small>${m.sender === 'hq' ? 'La base' : m.sender === 'family' ? 'La famille (traversée)' : 'Stéphane'} · ${hqTime(m.ts)}</small></li>`;
   function addSat(m) { $('sat-hq-msgs').insertAdjacentHTML('beforeend', satLi(m)); $('sat-hq-msgs').scrollTop = 1e6; }
   async function loadSat() {
     const list = await api('/sat/messages');
@@ -684,7 +684,7 @@
     socket.on('mission:update', (m) => { missionCfg = m; loadTasks().catch(() => {}); });
     socket.on('delivery:update', (d) => { bots.delivery = d; renderDelivery(d); renderBots(); });
     socket.on('remote:update', (e) => { if (e.event === 'horn') { bots.hornAt = Date.now(); renderBots(); } });
-    socket.on('sat:message', (m) => { addSat(m); if (m.sender === 'explorer') toast(`Stéphane : ${m.text}`); });
+    socket.on('sat:message', (m) => { addSat(m); if (m.sender === 'explorer') toast(`Stéphane : ${m.text}`); if (m.sender === 'family') toast(`La famille, depuis la traversée : ${m.text}`); });
     socket.on('sat:call', renderSatCall);
     socket.on('beacon:update', renderBeacon);
     let tripTimer = null;

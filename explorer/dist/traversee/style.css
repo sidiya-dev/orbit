@@ -125,3 +125,4 @@ body.tunnel .journey.under { filter: brightness(.72) saturate(.8); }
 .btn.small{padding:6px 10px;font-size:15px;min-height:36px}
 .quiz-ready{width:100%;margin:8px 0}
 .cross-head{gap:10px}
+.note-state{font-size:13px;margin-left:6px;opacity:.75}.note-state.sent{color:var(--ok,#4d7a2a)}.note-state.pending{color:var(--warn,#b36b00)}

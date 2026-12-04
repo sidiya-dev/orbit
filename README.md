@@ -147,7 +147,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 - **La liaison.** « Lancer la traversée » joue 4 minutes : signal faible à l'embarquement (requêtes lentes, souvent perdues, nouvel essai toutes les 6 s), puis liaison vraiment coupée dans le tunnel (plus aucune requête), puis resynchronisation à la sortie.
 - **Les événements.** Embarquement, remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page en anglais, détails du briefing compris), pause en famille (un bouton « Le quiz est prêt », le quiz ne s'ouvre jamais tout seul), retour côté français, sortie du tunnel. « Événement suivant » fait avancer la démo ; après le dernier, le bouton devient « Arrivée » et termine la traversée.
 - **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
-- **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone (ils ne sont pas envoyés : la page n'écrit rien sur le serveur).
+- **Pour la famille.** Un quiz bilingue (8 questions tirées parmi 16) et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots écrits sous la mer et les envoie au retour de la liaison : ils arrivent dans les messages satellite de Stéphane et à la base, marqués « La famille » (`POST /api/public/family-note`, limité et sans doublon).
 
 **La Maison (CGI, « All in sur l'expérience utilisateur »).** Dépôt : https://github.com/sidiya-dev/la-maison. Le casino du savoir sur le sujet de Stéphane. Dans ORBIT, il est relié à trois endroits : sous le GO / NO-GO de l'onglet Sac (« Misez dessus à La Maison »), dans l'onglet Moi, et sur l'écran d'accueil ; la base l'ouvre depuis ses outils de démo. Le lien mène à sa table « Le Départ », qui lit la situation réelle d'ORBIT (`/api/public/briefing`) et fait miser GO, ATTENDRE ou NO-GO avant de révéler le verdict d'ORBIT.
 
@@ -214,6 +214,7 @@ Sur un serveur : un enregistrement DNS A vers la machine, `DOMAIN` dans `.env`, 
 | GET | `/api/explorer/state` | score, niveau, phase, facteurs |
 | POST | `/api/explorer/ok` · `/api/sos` | Stéphane répond, ou appelle à l'aide (la base peut jouer sa réponse dans le simulateur, et c'est noté comme venant de la base) |
 | GET | `/api/public/briefing` | public : la situation de départ, pour La Maison |
+| POST | `/api/public/family-note` | public : un mot de la famille depuis la traversée (140 caractères, limité, sans doublon) |
 | GET | `/api/weather` · `/api/storm` | météo du Namib, tempête à venir |
 | GET | `/api/mission` | jour de mission, heure, phase du jour |
 | GET/POST | `/api/trips` · `/api/trips/:id/packlist` · `/verdict` · `/depart` | préparer une sortie |

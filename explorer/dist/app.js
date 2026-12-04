@@ -1125,7 +1125,7 @@
   $('sat').addEventListener('click', (e) => { if (e.target === $('sat')) $('sat').hidden = true; });
   const satTime = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const satLi = (m) => m.sender === 'system' ? `<li class="sys">${esc(m.text)} · ${satTime(m.ts)}</li>`
-    : `<li class="${m.sender === 'explorer' ? 'me' : ''}">${esc(m.text)}<small>${m.sender === 'explorer' ? 'Vous' : 'La base'} · ${satTime(m.ts)}</small></li>`;
+    : `<li class="${m.sender === 'explorer' ? 'me' : m.sender === 'family' ? 'family' : ''}">${esc(m.text)}<small>${m.sender === 'explorer' ? 'Vous' : m.sender === 'family' ? 'La famille, depuis la traversée' : 'La base'} · ${satTime(m.ts)}</small></li>`;
   function renderSatMsgs(list) { $('sat-msgs').innerHTML = list.length ? list.map(satLi).join('') : '<li class="sys">Pas encore de message.</li>'; }
   function addSatMsg(m) {
     if ($('sat-msgs').querySelector('.sys:only-child')) $('sat-msgs').innerHTML = '';
@@ -1699,6 +1699,7 @@
     socket.on('power:update', (v) => { renderPower(v); verdictSoon(); refreshPackSoon(); (v.full || []).forEach((n) => toast(`${n} : chargé à fond.`)); (v.empty || []).forEach((n) => toast(`${n} : batterie vide.`)); });
     socket.on('sat:message', (m) => {
       if (m.sender === 'hq') { vibrate([120, 80, 120]); showBanner(`La base : ${m.text}`, false, 15000); say(m.text); }
+      if (m.sender === 'family') { vibrate([60, 60, 60]); showBanner(`Un mot de la famille : ${m.text}`, false, 15000); }
       if (!$('sat').hidden && m.sender !== 'explorer') addSatMsg(m);
     });
     socket.on('delivery:update', (d) => { delivery = d; verdictSoon(); renderInbound(); renderBots(); rmtFollow(); });

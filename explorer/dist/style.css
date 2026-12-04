@@ -503,6 +503,7 @@ main { padding: 18px 16px 150px; max-width: 560px; margin: 0 auto; }
 .sat-msgs { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .sat-msgs li { max-width: 80%; padding: 7px 10px; border: 1.4px solid var(--ink); font-size: 14px; }
 .sat-msgs li.me { align-self: flex-end; background: var(--ink); color: var(--paper); }
+.sat-msgs li.family { border-left: 3px solid var(--signal); }
 .sat-msgs li.sys { align-self: center; border: 0; font-size: 12px; color: var(--ink-2); padding: 2px; }
 .sat-msgs li small { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
 .sat-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }

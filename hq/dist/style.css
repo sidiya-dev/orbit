@@ -320,6 +320,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .sat-hq-msgs { list-style: none; padding: 0; margin: 0 0 8px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
 .sat-hq-msgs li { max-width: 85%; padding: 5px 8px; border: 1px solid var(--line-2); }
 .sat-hq-msgs li.hq { align-self: flex-end; border-color: var(--signal); }
+.sat-hq-msgs li.family { border-left: 3px solid var(--warn, #e0a030); }
 .sat-hq-msgs li.sys { align-self: center; border: 0; color: var(--muted); font-size: 12px; }
 .sat-hq-msgs small { display: block; color: var(--muted); font-size: 10.5px; }
 .sat-hq-form { display: flex; gap: 6px; }
