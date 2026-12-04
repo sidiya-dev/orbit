@@ -38,7 +38,6 @@ export interface ExplorerState {
   evaluatedAt: string;
   /** Why a low score is not escalating right now (shown on both screens), or null. */
   held: string | null;
-  blackoutUntil: string | null;
   /** The latest reading came from the base station's field simulator, not his phone. */
   demoData: boolean;
   /** Where the pulse comes from: a real Bluetooth strap, or the base station's simulator. */
@@ -58,8 +57,6 @@ export class Engine {
   incident: { openedAt: number; cause: string } | null = null;
   private carrying = false;     // explorer is riding in QrX16
   private quietUntil = 0;
-  /** A blackout the phone announced in advance (crossing under the Channel): silence until then is expected. Never persisted: after a restart, normal rules apply. */
-  blackoutUntil = 0;
   private lastSeenMs: number | null = null;
   // The base closed an incident while the phone was silent: don't reopen one until the phone sends something new.
   private closedSilentAt: number | null = null;
@@ -291,11 +288,7 @@ export class Engine {
       else if (now < this.ackQuietUntil && !silent && score > this.ackScore - 15)
         held = `Il a répondu « ça va » il y a ${Math.max(1, Math.round((now - (this.ackQuietUntil - ACK_QUIET_MS)) / 60_000))} min : nouveau « ça va ? » si le score baisse encore de 15 points.`;
     }
-    // An announced blackout covers silence only, and only until its end. A phone that sends a low score
-    // during it is still handled normally, and silence after the end goes through the usual ladder.
-    const inBlackout = silent && now < this.blackoutUntil && (this.phase === 'normal' || this.phase === 'nudged');
-    if (inBlackout) held = `Liaison coupée annoncée par le téléphone (traversée) jusqu’à ${new Date(this.blackoutUntil).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })} : la base attend avant d’agir.`;
-    if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided && !inBlackout) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut, supplies.atCamp, pocketed);
+    if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut, supplies.atCamp, pocketed);
     // Water and food advice pauses only while the rover is actively rescuing him (its own screen says what to do).
     // Back at camp ("safe", waiting for HQ to close the incident) he needs it as much as ever.
     if (!['dispatched', 'on_scene', 'returning'].includes(this.phase)) {
@@ -318,7 +311,6 @@ export class Engine {
       supplies,
       evaluatedAt: new Date(now).toISOString(),
       held,
-      blackoutUntil: now < this.blackoutUntil ? new Date(this.blackoutUntil).toISOString() : null,
       demoData: latest?.source === 'hq-demo',
       heartSource: pulse ? (pulse.source === 'hq-demo' ? 'hq-demo' : 'strap') : null,
     };
@@ -668,7 +660,7 @@ export class Engine {
     this.phase = 'normal'; this.promptedAt = null; this.carrying = false;
     this.adviceAt.clear(); this.stormWarned.clear(); this.storm = null;
     // A clean slate: the history is wiped, so no quiet window and no memory of an earlier silence or answer.
-    this.quietUntil = 0; this.blackoutUntil = 0; this.ackQuietUntil = 0; this.ackScore = 100; this.offlineWarned = false;
+    this.quietUntil = 0; this.ackQuietUntil = 0; this.ackScore = 100; this.offlineWarned = false;
     this.closedSilentAt = null; this.silentRemindAt = null; this.campWarnedAt = null;
     this.screenOff.clear(); this.lastDataAt.clear();
     this.emitRescue();
