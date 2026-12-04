@@ -26,10 +26,12 @@
 		file_server
 	}
 
-	# Explorer PWA
+	redir /casse /casse/
+
+	# Explorer PWA (a folder such as /casse/ serves its own index.html)
 	handle {
 		root * /srv/explorer
-		try_files {path} /index.html
+		try_files {path} {path}index.html /index.html
 		file_server
 	}
 }

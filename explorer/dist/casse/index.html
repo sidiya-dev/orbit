@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e0f12">
+  <meta name="description" content="Casse-briques où les briques sont l’écran de la base ORBIT.">
+  <title>ORBIT · Tempête sur la base</title>
+  <link rel="stylesheet" href="/vendor/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="orbit.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <!-- The whole site is the level. Every [data-brick] element is a brick:
+       data-label is what the "diff" says when it breaks, data-hp is how many hits it takes. -->
+  <div class="site orbit" id="site">
+    <nav class="nav" aria-label="Base ORBIT">
+      <a class="brand" href="#" data-brick data-label="<a.logo>ORBIT"><span class="brand-mark" aria-hidden="true"></span>ORBIT · Base</a>
+      <ul class="nav-links">
+        <li data-brick data-label="<li>Terrain"><a href="#">Terrain</a></li>
+        <li data-brick data-label="<li>Carte"><a href="#">Carte</a></li>
+        <li data-brick data-label="<li>Briefing"><a href="#">Briefing</a></li>
+        <li data-brick data-label="<li>Robots"><a href="#">Robots</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="switch" id="sound-toggle" type="button" aria-pressed="true" data-brick data-label="<button>Son">Son</button>
+        <button class="switch" id="particles-toggle" type="button" aria-pressed="true" data-brick data-label="<button>Effets">Effets</button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" data-brick data-label="<p.mission>">Base ORBIT · Namib, secteur 7 · Jour 37 sur 121</p>
+        <h1 class="headline" aria-label="Stéphane va bien. Une tempête arrive. Cassez la base.">
+          <span data-brick data-label="Stéphane">Stéphane</span>
+          <span data-brick data-label="va">va</span>
+          <span data-brick data-label="bien.">bien.</span>
+          <span data-brick data-label="Une">Une</span>
+          <span data-brick data-label="tempête">tempête</span>
+          <span data-brick data-label="arrive.">arrive.</span>
+          <span class="accent" data-brick data-hp="2" data-label="Cassez">Cassez</span>
+          <span class="accent" data-brick data-hp="2" data-label="la base.">la base.</span>
+        </h1>
+        <ul class="o-cards">
+          <li data-brick data-label="<card>Eau"><small>Eau</small><b>2,5 / 4,5 L</b></li>
+          <li data-brick data-label="<card>Vivres"><small>Vivres</small><b>15 jours</b></li>
+          <li data-brick data-label="<card>QrX16"><small>Rover QrX16</small><b>Garé au camp</b></li>
+          <li data-brick data-label="<card>CH2019"><small>CH2019</small><b>Patrouille</b></li>
+          <li data-brick data-label="<card>Météo"><small>Ressenti</small><b>41 °C</b></li>
+          <li class="o-alert" data-brick data-hp="2" data-label="<alert>Serpent"><small>Alerte</small><b>Serpent près du camp</b></li>
+        </ul>
+        <p class="lede" data-brick data-hp="2" data-label="<p.lede>">Ceci est l’écran de la base ORBIT, figé et sans réseau. La balle frappe la vraie mise en page : tout ce qu’elle casse tombe, et les feuilles de style lâchent une à une. Aucun SOS, aucun rover : rien ici ne touche le vrai terrain.</p>
+        <div class="hero-actions">
+          <button id="start-game" class="btn btn-primary" type="button" data-brick data-label="<button>Casser">Casser la base</button>
+          <span class="hint" data-brick data-label="<kbd>">ou appuyez sur <kbd>Espace</kbd></span>
+        </div>
+      </div>
+      <figure class="hero-figure o-score" data-brick data-hp="3" data-label="<div.score>85/100">
+        <span class="o-eyebrow">Vigilance de Stéphane</span>
+        <span class="o-num">85<small>/100</small></span>
+        <span class="o-level">Stable</span>
+        <span class="o-bar" aria-hidden="true"><i></i></span>
+        <span class="o-sub">Dernier signal il y a 3 s · Camp de base à 120 m</span>
+        <span class="o-sos">SOS</span>
+        <figcaption><code>score.svg</code> · base ORBIT</figcaption>
+      </figure>
+    </header>
+
+  </div>
+
+  <!-- Game layer: transparent canvas over the whole page. -->
+  <canvas id="board" aria-label="Casse-briques. Flèches, A et D, souris ou toucher pour bouger. Espace pour servir, P pour la pause."></canvas>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay-card" role="dialog" aria-labelledby="overlay-title">
+      <p class="overlay-kicker" id="overlay-kicker"></p>
+      <h2 id="overlay-title"></h2>
+      <p class="overlay-text" id="overlay-text"></p>
+      <dl class="overlay-stats" id="overlay-stats"></dl>
+      <div class="overlay-actions">
+        <button class="overlay-btn" id="overlay-action" type="button"></button>
+        <span class="overlay-hint" id="overlay-hint"><kbd>←</kbd> <kbd>→</kbd> ou souris pour bouger · <kbd>Espace</kbd> pour servir · <kbd>P</kbd> pause</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- What is left when the page is gone: a bare browser-default document. -->
+  <section id="finale" class="finale" aria-labelledby="final-title" hidden>
+    <h1 id="final-title">404 Not Found</h1>
+    <p>La base ORBIT demandée a été démolie par la tempête. Le vrai terrain, lui, n’a rien senti.</p>
+    <table class="report" id="report"></table>
+    <p><button id="final-restart" type="button">Reconstruire la base</button></p>
+    <hr>
+    <address>orbit/casse (Nuit de l’Info 2026) · 0 feuille de style · 0 élément · <a href="/hq/">retour à la vraie base</a></address>
+  </section>
+</body>
+</html>
