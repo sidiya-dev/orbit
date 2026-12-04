@@ -52,7 +52,7 @@ startPower(io);
 io.use((socket, next) => {
   const { role, token } = socket.handshake.auth as { role?: string; token?: string };
   if (role === 'hq') {
-    if (config.hqToken && token !== config.hqToken) return next(new Error('HQ key required'));
+    if (config.hqToken && token !== config.hqToken) return next(new Error('Clé de la base requise'));
   } else {
     // Only Stéphane's paired phone (or the base station) may act as the explorer.
     const phone = findPhone(token);
@@ -67,6 +67,8 @@ io.on('connection', (socket) => {
   const { role } = socket.handshake.auth as { role?: string };
   void socket.join(role === 'hq' ? 'hq' : 'explorer');
   if (engine.state) socket.emit('state:update', engine.state);
+  // The base station watches; only the explorer's phone sends readings or says « ça va ».
+  if (role === 'hq') return;
 
   socket.on('telemetry', async (data: unknown, cb?: (r: unknown) => void) => {
     const t = TelemetrySchema.safeParse(data);

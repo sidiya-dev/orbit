@@ -623,8 +623,6 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
       weather: { tempC: Math.round(w.temperatureC), feelsC: Math.round(w.heatIndexC), windKmh: Math.round(w.windKmh),
         peakC: Math.round(Math.max(...days.map((d: { maxTempC: number }) => d.maxTempC))), peakWindKmh: Math.round(Math.max(...days.map((d: { maxWindKmh: number }) => d.maxWindKmh))),
         storm: engine.storm ? { kind: engine.storm.kind, inMin: Math.round((engine.storm.startsAt - Date.now()) / 60000), gustKmh: engine.storm.gustKmh } : null },
-      vigilance: v.vigilance,
-      incidentOpen: !!engine.incident,
       pack: s ? { total: s.gear.filter((g: { critical: boolean }) => g.critical).length, packed: s.gear.filter((g: { critical: boolean; checked: boolean }) => g.critical && g.checked).length,
         devices: s.gear.filter((g: { needs_charge: boolean; device_id: string }) => g.needs_charge && g.device_id !== 'bank').map((g: { name: string; battery: number }) => ({ name: g.name, level: Math.round((g.battery ?? 0) * 100) })),
         minBattery: Math.round(s.minBattery * 100) } : null,
@@ -632,7 +630,11 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
         needWaterL: parseFloat((s?.gear as { qr_code: string; qty: string }[] | undefined)?.find((g) => g.qr_code === 'ORBIT-WATER')?.qty ?? '0'), needFoodKcal: trip.days * 2800, needSalts: trip.days * 2 }; })(),
       rover: await (async () => { const [r] = await q<{ battery: number; status: string }>("SELECT battery, status FROM robots WHERE id = 'QrX16'"); const busy = (await engine.delivery()) ? 'supply' : ['dispatched', 'on_scene', 'returning'].includes(engine.phase) ? 'rescue' : r?.status === 'en_route' ? 'driving' : null;
         return r ? { battery: Math.round(r.battery * 100), status: r.status, busy } : null; })(),
-      checks: v.checks, verdict: v.verdict,
+      // Health stays private: no score, no body check, no incident here. Only the gear, weather and logistics.
+      ...(() => {
+        const checks = v.checks.filter((c: { key: string }) => c.key !== 'body' && c.key !== 'safety') as { level: string }[];
+        return { checks, verdict: checks.some((c) => c.level === 'nogo') ? 'NO-GO' : checks.some((c) => c.level === 'wait') ? 'WAIT' : 'GO' };
+      })(),
     };
   });
 
@@ -673,7 +675,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const b = parse(z.object({ day: z.number().int().min(1).max(121).default(1) }), req.body ?? {}, reply);
     if (!b) return;
     await engine.resetForDemo();
-    await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open'");
+    // The demo starts from nothing: no old readings, drinks, chat, alerts or reports left on screen.
+    await q('TRUNCATE telemetry, intake, sat_messages, alerts, incidents, vigilance_log');
     await q("DELETE FROM settings WHERE key = 'stormSim'");
     await q("UPDATE devices SET level = CASE WHEN id = 'bank' THEN 0.9 ELSE 1 END, charging = false, in_use = false");
     await q('UPDATE tasks SET last_done_at = now()');

@@ -5,7 +5,8 @@ export interface VigilanceInput {
   lastSeen: number | null;         // last telemetry, ms
   lastMotionAt: number | null;     // last telemetry with real movement, ms
   cadenceVar: number | null;       // latest gait irregularity
-  reactionMs: number | null;       // latest reaction test
+  reactionMs: number | null;       // median of the recent reaction tests
+  reactionTests?: number;          // how many tests that median is made of
   baselineReactionMs: number;      // the explorer's own normal
   heatIndexC: number | null;
   heartRate: number | null;        // latest bpm (null = no strap connected)
@@ -34,7 +35,7 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   // 1. Immobility: no real movement for 5 → 15 minutes costs up to 35 points.
   if (i.lastMotionAt !== null && !i.asleep) {
     const still = (i.now - i.lastMotionAt) / 60000;
-    add('immobile', 35 * lerp01(still, 5, 15), `aucun mouvement depuis ${still.toFixed(1)} min`);
+    add('immobile', 35 * lerp01(still, 5, 15), `aucun mouvement depuis ${Math.round(still)} min`);
   }
 
   // 2. Irregular gait: variability 0.15 → 0.45 costs up to 25 points.
@@ -45,7 +46,9 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   // 3. Slower reactions than his own baseline: +20% → +100% costs up to 30 points.
   if (i.reactionMs !== null) {
     const ratio = i.reactionMs / i.baselineReactionMs;
-    add('reaction', 30 * lerp01(ratio, 1.2, 2), `réflexes ${Math.round(i.reactionMs)} ms (normal ${Math.round(i.baselineReactionMs)} ms)`);
+    // A single test counts for half: it takes a second slow one to confirm.
+    const single = (i.reactionTests ?? 1) < 2;
+    add('reaction', (single ? 15 : 30) * lerp01(ratio, 1.2, 2), `réflexes ${Math.round(i.reactionMs)} ms (normal ${Math.round(i.baselineReactionMs)} ms)${single ? ', un seul test : refaites-le' : ''}`);
   }
 
   // 4. Heat: heat index 38 → 54 °C costs up to 20 points.

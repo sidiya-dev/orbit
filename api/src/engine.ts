@@ -36,6 +36,8 @@ export interface ExplorerState {
   fuel: Fuel;
   supplies: SupplyStatus;
   evaluatedAt: string;
+  /** Why a low score is not escalating right now (shown on both screens), or null. */
+  held: string | null;
 }
 
 const ACK_QUIET_MS = 10 * 60_000;
@@ -140,10 +142,12 @@ export class Engine {
       // Otherwise a phone shaken in the hand reads as "stumbling".
       "SELECT cadence_var FROM telemetry WHERE cadence_var IS NOT NULL AND cadence >= 60 AND ts > now() - interval '2 minutes' ORDER BY ts DESC LIMIT 1",
     );
-    const [react] = await q<{ reaction_ms: number }>(
-      // Only a recent test says how lucid he is now: an old slow result must not keep the score down.
-      "SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL AND ts > now() - interval '1 hour' ORDER BY ts DESC LIMIT 1",
+    // Only recent tests say how lucid he is now, and the median of the last three: one clumsy tap is not a diagnosis.
+    const reactRows = await q<{ reaction_ms: number }>(
+      "SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL AND ts > now() - interval '1 hour' ORDER BY ts DESC LIMIT 3",
     );
+    const sorted = reactRows.map((r) => r.reaction_ms).sort((x, y) => x - y);
+    const react = sorted.length ? { reaction_ms: sorted[Math.floor((sorted.length - 1) / 2)] } : undefined;
     // Baseline = median of the explorer's first 5 reaction tests (his own normal).
     const [base] = await q<{ m: number | null }>(
       `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY reaction_ms) AS m FROM
@@ -226,6 +230,7 @@ export class Engine {
       lastMotionAt: motion?.ts ? new Date(motion.ts).getTime() : lastSeen,
       cadenceVar: gait?.cadence_var ?? null,
       reactionMs: react?.reaction_ms ?? null,
+      reactionTests: sorted.length,
       baselineReactionMs: base?.m ?? DEFAULT_REACTION_MS,
       heatIndexC: weather.heatIndexC,
       heartRate: pulse?.heart_rate ?? null,
@@ -250,11 +255,23 @@ export class Engine {
       if (now >= this.silentRemindAt) {
         this.silentRemindAt = now + SILENT_REMIND_MS;
         const min = Math.round((now - lastSeen) / 60_000);
+        // A reminder must ring again, not quietly edit the previous one.
+        await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open' AND topic='silent-reminder'");
         await this.raiseAlert('warning', 'offline',
           `Toujours aucune donnée du téléphone de Stéphane : ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} depuis la dernière. L’incident a été fermé ; prenez de ses nouvelles par radio ou téléphone satellite.`, pos ?? null, 'silent-reminder');
       }
     } else this.silentRemindAt = null;
     if (!silent) this.campWarnedAt = null;
+    // A low score that does not escalate must say why, on the phone and at the base.
+    let held: string | null = null;
+    if (lastSeen !== null && score < 50 && (this.phase === 'normal' || this.phase === 'nudged')) {
+      const hm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+      if (baseAlreadyDecided) held = 'La base a fermé l’incident ; le téléphone est toujours muet.';
+      else if (now <= this.quietUntil) held = `Pause après la fermeture d’un incident : pas de « ça va ? » avant ${hm(this.quietUntil)}.`;
+      else if (pocketed && silent) held = 'Écran verrouillé : on attend la fin de la fenêtre poche avant d’agir.';
+      else if (now < this.ackQuietUntil && !silent && score > this.ackScore - 15)
+        held = `Il a répondu « ça va » il y a ${Math.max(1, Math.round((now - (this.ackQuietUntil - ACK_QUIET_MS)) / 60_000))} min : nouveau « ça va ? » si le score baisse encore de 15 points.`;
+    }
     if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut, supplies.atCamp, pocketed);
     // Water and food advice pauses only while the rover is actively rescuing him (its own screen says what to do).
     // Back at camp ("safe", waiting for HQ to close the incident) he needs it as much as ever.
@@ -277,6 +294,7 @@ export class Engine {
       fuel,
       supplies,
       evaluatedAt: new Date(now).toISOString(),
+      held,
     };
     await q('INSERT INTO vigilance_log (score, level, phase, factors) VALUES ($1,$2,$3,$4)',
       [score, level, this.phase, JSON.stringify(factors)]);
@@ -606,7 +624,10 @@ export class Engine {
     if (this.incident) await this.closeIncident('réinitialisation démo par la base');
     this.phase = 'normal'; this.promptedAt = null; this.carrying = false;
     this.adviceAt.clear(); this.stormWarned.clear(); this.storm = null;
-    this.quietUntil = Date.now() + QUIET_AFTER_CLOSE_MS;
+    // A clean slate: the history is wiped, so no quiet window and no memory of an earlier silence or answer.
+    this.quietUntil = 0; this.ackQuietUntil = 0; this.ackScore = 100; this.offlineWarned = false;
+    this.closedSilentAt = null; this.silentRemindAt = null; this.campWarnedAt = null;
+    this.screenOff.clear(); this.lastDataAt.clear();
     this.emitRescue();
   }
 
@@ -650,6 +671,10 @@ export class Engine {
   /** `topic`: a repeating warning (food, water, a storm, a supply problem). A newer one replaces the open one, so the base sees only the latest. */
   async raiseAlert(level: 'info' | 'warning' | 'alarm', kind: string, message: string, pos: { lat: number; lon: number } | null, topic?: string) {
     if (topic) {
+      // Same subject, same level, still open: update that line instead of adding one more to the log.
+      const [same] = await q("UPDATE alerts SET message=$2, ts=now(), lat=COALESCE($3, lat), lon=COALESCE($4, lon) WHERE status='open' AND topic=$1 AND level=$5 RETURNING *",
+        [topic, message, pos?.lat ?? null, pos?.lon ?? null, level]);
+      if (same) { this.io.emit('alerts:refresh', {}); return same; }
       const old = await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open' AND topic=$1 RETURNING id", [topic]);
       if (old.length) this.io.emit('alerts:refresh', {});
     }

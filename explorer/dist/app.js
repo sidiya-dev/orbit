@@ -580,8 +580,8 @@
     bar.className = 'score-bar lvl-' + s.level;
     Array.from(bar.children).forEach((seg, i) => seg.classList.toggle('on', i < Math.round(s.score / 5)));
     const titles = { ok: 'Tout va bien', watch: 'Ralentissez', danger: 'Stop. Reposez-vous.' };
-    $('status-title').textContent = s.lastSeen ? titles[s.level] : 'Prêt';
-    $('status-sub').textContent = s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux';
+    $('status-title').textContent = !s.lastSeen ? 'Prêt' : s.held ? 'Reposez-vous' : titles[s.level];
+    $('status-sub').textContent = s.held ? s.held : s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux';
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
       : '<li class="muted">Rien. Tous les signaux sont normaux.</li>';
@@ -808,7 +808,7 @@
     $('ff-note').textContent = `Le corps a utilisé environ ${d.needKcal} kcal · dernier repas ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui`;
     const a = f.advice.find((x) => x.severity === 'warning') || f.advice[0];
     $('fuel-advice').hidden = !a;
-    if (a) { $('fuel-advice').textContent = phrase(a.key, a.params) || a.text; $('fuel-advice').dataset.s = a.severity; }
+    if (a) { $('fuel-advice').textContent = screenPhrase(a.key, a.params) || a.text; $('fuel-advice').dataset.s = a.severity; }
   }
   document.querySelectorAll('[data-in]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
@@ -1100,7 +1100,7 @@
   }
   $('sat-close').onclick = () => { $('sat').hidden = true; };
   $('sat').addEventListener('click', (e) => { if (e.target === $('sat')) $('sat').hidden = true; });
-  const satTime = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const satTime = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const satLi = (m) => m.sender === 'system' ? `<li class="sys">${esc(m.text)} · ${satTime(m.ts)}</li>`
     : `<li class="${m.sender === 'explorer' ? 'me' : ''}">${esc(m.text)}<small>${m.sender === 'explorer' ? 'Vous' : 'La base'} · ${satTime(m.ts)}</small></li>`;
   function renderSatMsgs(list) { $('sat-msgs').innerHTML = list.length ? list.map(satLi).join('') : '<li class="sys">Pas encore de message.</li>'; }

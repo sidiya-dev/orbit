@@ -4,7 +4,7 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmtTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const fmtTime = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const KIND = { vigilance: 'vigilance', sos: 'sos', offline: 'hors ligne', dispatch: 'envoi', rescue: 'secours', remote: 'télécommande', supplies: 'réserves', fuel: 'eau/vivres', storm: 'tempête', camp: 'camp', satcall: 'appel sat', snake: 'serpent', scorpion: 'scorpion', weather: 'météo' };
   const PHASES = ['normal', 'nudged', 'prompted', 'alarm', 'dispatched', 'on_scene', 'returning', 'safe'];
 
@@ -147,6 +147,7 @@
       li.classList.toggle('done', i < idx);
     });
 
+    $('held').hidden = !s.held; $('held').textContent = s.held || '';
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
       : '<li class="muted">Rien. Tous les signaux sont normaux.</li>';
@@ -249,7 +250,7 @@
   async function loadPower() { renderPower(await api('/power')); }
 
   // ── Satellite phone ───────────────────────────────────────────
-  const hqTime = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const hqTime = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const satLi = (m) => m.sender === 'system' ? `<li class="sys">${esc(m.text)} · ${hqTime(m.ts)}</li>`
     : `<li class="${m.sender === 'hq' ? 'hq' : ''}">${esc(m.text)}<small>${m.sender === 'hq' ? 'La base' : 'Stéphane'} · ${hqTime(m.ts)}</small></li>`;
   function addSat(m) { $('sat-hq-msgs').insertAdjacentHTML('beforeend', satLi(m)); $('sat-hq-msgs').scrollTop = 1e6; }

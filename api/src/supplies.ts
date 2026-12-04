@@ -235,13 +235,13 @@ export function computeOutlook(stock: Record<SupplyKey, number>, day: number, of
   const daysToGo = Math.max(0, until - day);
   const hot = use.heatIndexC >= 32;
   const items: [SupplyKey | 'water' | 'food', string, number, string, number][] = [
-    ['water', 'Water', stock.water_pack + stock.water_camp, 'L', use.waterL],
-    ['food', 'Food', stock.food_pack + stock.food_camp, 'kcal', use.foodKcal],
-    ['gas_hours', 'Stove gas', stock.gas_hours, 'h', 1],                            // ~1 h of cooking a day
-    ['wood_dry', 'Dry firewood', stock.wood_dry, 'bundles', use.nightMinC < 12 ? 1 : 0.5], // a fire most evenings, every night when cold
-    ['fire_starters', 'Matches / strikes', stock.fire_starters, 'pcs', 2],
-    ['salts', 'Rehydration salts', stock.salts, 'sachets', hot ? 2 : 1],
-    ['purif_tabs', 'Purification tablets', stock.purif_tabs, 'tabs', 2],
+    ['water', 'Eau', stock.water_pack + stock.water_camp, 'L', use.waterL],
+    ['food', 'Vivres', stock.food_pack + stock.food_camp, 'kcal', use.foodKcal],
+    ['gas_hours', 'Gaz du réchaud', stock.gas_hours, 'h', 1],                            // ~1 h of cooking a day
+    ['wood_dry', 'Bois sec', stock.wood_dry, 'fagots', use.nightMinC < 12 ? 1 : 0.5], // a fire most evenings, every night when cold
+    ['fire_starters', 'Allumettes / briquet', stock.fire_starters, 'pcs', 2],
+    ['salts', 'Sels de réhydratation', stock.salts, 'sachets', hot ? 2 : 1],
+    ['purif_tabs', 'Pastilles de purification', stock.purif_tabs, 'pastilles', 2],
   ];
   const rows: OutlookRow[] = items.map(([key, name, have, unit, perDay]) => {
     const lastsDays = perDay > 0 ? have / perDay : 999;

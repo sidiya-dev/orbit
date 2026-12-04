@@ -354,3 +354,5 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .inc-bar.safe .inc-btn { background: #c9e08a; animation: inc-pulse 1.4s ease-in-out infinite; }
 @keyframes inc-pulse { 50% { box-shadow: 0 0 0 6px rgba(201, 224, 138, .35), 0 3px 0 rgba(0,0,0,.35); } }
 @media (max-width: 900px) { .inc-bar { grid-template-columns: 1fr; } .inc-steps { flex-wrap: wrap; } }
+
+.held { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--watch); color: var(--text); font-size: 13px; }
