@@ -15,14 +15,14 @@ const EFFICIENCY = 0.85;
 
 // The charged items from the pack list, plus his phone and heart-rate strap. `gear` links pack items here.
 const SEED: (Omit<Device, 'sort' | 'use_w' | 'in_use'> & { use_w?: number })[] = [
-  { id: 'bank', name: 'Power bank', capacity_wh: 1000, level: 0.8, charge_w: 0, charging: false },
-  { id: 'phone', name: 'Phone (ORBIT)', capacity_wh: 15, level: 0.45, charge_w: 18, charging: false },
-  { id: 'radio', name: 'VHF radio', capacity_wh: 10, level: 0.2, charge_w: 8, charging: false, use_w: 1.5 },
-  { id: 'satphone', name: 'Satellite phone', capacity_wh: 20, level: 0.9, charge_w: 15, charging: false, use_w: 4 },
-  { id: 'beacon', name: 'GPS distress beacon', capacity_wh: 6, level: 0.9, charge_w: 5, charging: false, use_w: 0.3 },
-  { id: 'headlamp', name: 'Headlamp', capacity_wh: 5, level: 0.6, charge_w: 5, charging: false, use_w: 1 },
-  { id: 'remote', name: 'QrX16 remote', capacity_wh: 4, level: 0.9, charge_w: 5, charging: false },
-  { id: 'strap', name: 'Heart-rate strap', capacity_wh: 1, level: 0.7, charge_w: 2, charging: false, use_w: 0.05 },
+  { id: 'bank', name: 'Batterie externe', capacity_wh: 1000, level: 0.8, charge_w: 0, charging: false },
+  { id: 'phone', name: 'Téléphone (ORBIT)', capacity_wh: 15, level: 0.45, charge_w: 18, charging: false },
+  { id: 'radio', name: 'Radio VHF', capacity_wh: 10, level: 0.2, charge_w: 8, charging: false, use_w: 1.5 },
+  { id: 'satphone', name: 'Téléphone satellite', capacity_wh: 20, level: 0.9, charge_w: 15, charging: false, use_w: 4 },
+  { id: 'beacon', name: 'Balise de détresse GPS', capacity_wh: 6, level: 0.9, charge_w: 5, charging: false, use_w: 0.3 },
+  { id: 'headlamp', name: 'Lampe frontale', capacity_wh: 5, level: 0.6, charge_w: 5, charging: false, use_w: 1 },
+  { id: 'remote', name: 'Télécommande QrX16', capacity_wh: 4, level: 0.9, charge_w: 5, charging: false },
+  { id: 'strap', name: 'Ceinture cardio', capacity_wh: 1, level: 0.7, charge_w: 2, charging: false, use_w: 0.05 },
 ];
 export const GEAR_DEVICE: Record<string, string> = {
   'ORBIT-RADIO': 'radio', 'ORBIT-SATPHONE': 'satphone', 'ORBIT-BEACON': 'beacon',

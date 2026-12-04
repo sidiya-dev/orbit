@@ -54,8 +54,8 @@
         if (!k) return;
         // Check the key before keeping it.
         const r = await fetch('/api/trips', { headers: { 'x-explorer-token': k } }).catch(() => null);
-        if (!r) { $('pair-error').textContent = 'No network. Try again when the phone is online.'; return; }
-        if (r.status === 401) { $('pair-error').textContent = 'That key is not right. Check it on the base station.'; return; }
+        if (!r) { $('pair-error').textContent = 'Pas de réseau. Réessayez quand le téléphone est en ligne.'; return; }
+        if (r.status === 401) { $('pair-error').textContent = 'Cette clé n’est pas la bonne. Vérifiez-la sur la base.'; return; }
         key = k;
         localStorage.setItem('orbit-key', key);
         screen.hidden = true;
@@ -121,7 +121,7 @@
     askBtn:   { fr: 'Ça va', en: "I'm OK" },
     askHint:  { fr: 'Ou dites « ça va » à voix haute.', en: 'Or say "I\'m OK" out loud.' },
   };
-  let lang = localStorage.getItem('orbit-lang') || 'en';
+  let lang = localStorage.getItem('orbit-lang') || 'fr';
   const lit = (ml, l = 'en') => { const v = (ml / 1000).toFixed(1); return l === 'fr' ? v.replace('.', ',') : v; };
   const hrs = (min) => Math.max(1, Math.round(min / 60));
   const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
@@ -139,7 +139,7 @@
       + (lang === 'fr' ? (/fr-fr/i.test(v.lang) ? 5 : 0) : (/en-(us|gb)/i.test(v.lang) ? 5 : 0)) + (v.localService ? 2 : 0);
     voice = all.sort((a, b) => rank(b) - rank(a))[0] || null;
     const vn = $('voice-name');
-    if (vn) vn.textContent = voice ? `Voice: ${voice.name}. For a clearer one, download an "Enhanced" or "Premium" voice in your phone's accessibility settings.` : 'No voice for this language on this device.';
+    if (vn) vn.textContent = voice ? `Voix : ${voice.name}. Pour une voix plus claire, téléchargez une voix « améliorée » ou « premium » dans les réglages d’accessibilité du téléphone.` : 'Aucune voix pour cette langue sur cet appareil.';
   }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
@@ -224,7 +224,7 @@
     lastReal = { lat, lon };
     if ($('set-demo').checked && cfg) {
       if (!realOrigin) setOrigin({ lat, lon });
-      else if (first && realDist(realOrigin, lastReal) > NEW_PLACE_M) { setOrigin({ lat, lon }); toast('New place: this spot now counts as base camp.'); }
+      else if (first && realDist(realOrigin, lastReal) > NEW_PLACE_M) { setOrigin({ lat, lon }); toast('Nouvel endroit : ce point compte maintenant comme camp de base.'); }
       // Demo: where you opened the app is the Namib camp; your real steps move you around it.
       position = { lat: cfg.camp.lat + (lat - realOrigin.lat), lon: cfg.camp.lon + (lon - realOrigin.lon) };
     } else {
@@ -248,7 +248,7 @@
       const upd = () => { battery = b.level; $('v-battery').textContent = Math.round(b.level * 100) + '%'; };
       upd();
       b.addEventListener('levelchange', upd);
-    } catch { $('v-battery').textContent = 'n/a'; }
+    } catch { $('v-battery').textContent = 'n.d.'; }
   }
 
   // ── Heart rate: any standard Bluetooth strap or watch (GATT Heart Rate service) ──
@@ -264,17 +264,17 @@
   }
   async function connectHeart() {
     if (!navigator.bluetooth) {
-      setHeartUi('This browser has no Bluetooth access. Use Chrome on Android.');
+      setHeartUi('Ce navigateur n’a pas accès au Bluetooth. Utilisez Chrome sur Android.');
       return;
     }
     try {
       const device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
       heart.device = device;
-      setHeartUi(`Connecting to ${device.name || 'strap'}…`);
+      setHeartUi(`Connexion à ${device.name || 'la ceinture'}…`);
       device.addEventListener('gattserverdisconnected', onHeartLost);
       await startHeart(device);
     } catch (err) {
-      if (err.name !== 'NotFoundError') setHeartUi('Could not connect: ' + err.message); // NotFoundError = user cancelled
+      if (err.name !== 'NotFoundError') setHeartUi('Connexion impossible : ' + err.message); // NotFoundError = user cancelled
     }
   }
   async function startHeart(device) {
@@ -289,19 +289,19 @@
       $('v-hr').textContent = bpm;
     });
     await ch.startNotifications();
-    setHeartUi(`${device.name || 'Strap'} connected`, true);
-    $('hr-btn').textContent = 'Disconnect';
+    setHeartUi(`${device.name || 'Ceinture'} connectée`, true);
+    $('hr-btn').textContent = 'Déconnecter';
   }
   async function onHeartLost() {
     heart.bpm = null;
     $('v-hr').textContent = '--';
-    setHeartUi('Strap lost. Reconnecting…');
+    setHeartUi('Ceinture perdue. Reconnexion…');
     // Straps drop out when they lose skin contact; try a few times before giving up.
     for (let i = 0; i < 3 && heart.device; i++) {
       await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
       try { await startHeart(heart.device); return; } catch { /* try again */ }
     }
-    if (heart.device) { setHeartUi('Strap disconnected'); $('hr-btn').textContent = 'Connect strap'; heart.device = null; }
+    if (heart.device) { setHeartUi('Ceinture déconnectée'); $('hr-btn').textContent = 'Connecter la ceinture'; heart.device = null; }
   }
   $('hr-btn').onclick = () => {
     if (heart.device) {
@@ -310,13 +310,13 @@
       d.gatt.disconnect();
       heart.bpm = null;
       $('v-hr').textContent = '--';
-      setHeartUi('No strap connected');
-      $('hr-btn').textContent = 'Connect strap';
+      setHeartUi('Aucune ceinture connectée');
+      $('hr-btn').textContent = 'Connecter la ceinture';
     } else {
       void connectHeart();
     }
   };
-  if (!navigator.bluetooth) setHeartUi('Needs Chrome on Android (no Bluetooth in this browser).');
+  if (!navigator.bluetooth) setHeartUi('Il faut Chrome sur Android (pas de Bluetooth dans ce navigateur).');
 
   // ── Telemetry loop ────────────────────────────────────────────
   function sendTelemetry() {
@@ -375,7 +375,7 @@
   function renderOutbox() {
     const sosWaiting = outbox.some((x) => x.kind === 'sos');
     $('sos-wait').hidden = !sosWaiting;
-    if (!sosWaiting && sosPending.shown) { sosPending.shown = false; toast('SOS delivered. QrX16 is coming.'); }
+    if (!sosWaiting && sosPending.shown) { sosPending.shown = false; toast('SOS reçu. QrX16 arrive.'); }
   }
   function sosPending() {
     sosPending.shown = true;
@@ -383,7 +383,7 @@
     const sms = $('sos-sms');
     if (cfg?.basePhone) {
       const where = position ? ` Position ${position.lat.toFixed(5)}, ${position.lon.toFixed(5)}.` : '';
-      sms.href = `sms:${cfg.basePhone}?&body=${encodeURIComponent(`SOS ORBIT - Stéphane needs help.${where}`)}`;
+      sms.href = `sms:${cfg.basePhone}?&body=${encodeURIComponent(`SOS ORBIT - Stéphane a besoin d'aide.${where}`)}`;
       sms.hidden = false;
     } else sms.hidden = true;
     vibrate([500, 200, 500]);
@@ -408,7 +408,7 @@
   function renderQueue() {
     const el = $('v-queued');
     if (el) el.textContent = String(queue.length);
-    $('conn').title = queue.length > 1 ? `${queue.length} readings waiting for network` : '';
+    $('conn').title = queue.length > 1 ? `${queue.length} mesures en attente de réseau` : '';
   }
   let flushing = false;
   function flushQueue() {
@@ -436,7 +436,7 @@
       const screen = $('reaction'), target = $('reaction-target'), msg = $('reaction-msg');
       screen.hidden = false;
       target.hidden = true;
-      msg.textContent = 'Tap the sun as soon as it rises';
+      msg.textContent = 'Touchez le soleil dès qu’il se lève';
       let shownAt = 0;
       const delay = 900 + Math.random() * 1800;
       const timer = setTimeout(() => {
@@ -468,11 +468,11 @@
         lastReactionAt = Date.now();
         pendingReactionMs = ms;
         $('v-reaction').textContent = ms;
-        toast(`${ms} ms. Logged.`);
+        toast(`${ms} ms. Noté.`);
         finish(ms);
       };
       screen.onpointerdown = () => {
-        if (!shownAt) { msg.textContent = 'Too early. Wait for the sun.'; vibrate(60); }
+        if (!shownAt) { msg.textContent = 'Trop tôt. Attendez le soleil.'; vibrate(60); }
       };
     });
   }
@@ -510,9 +510,9 @@
     const until = p.timeoutS == null ? null : Date.now() + p.timeoutS * 1000;
     clearInterval(promptTimer);
     const tick = () => {
-      if (until === null) { $('prompt-timer').textContent = 'The base station is checking on you'; return; }
+      if (until === null) { $('prompt-timer').textContent = 'La base prend de vos nouvelles'; return; }
       const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      $('prompt-timer').textContent = left ? `HQ will be alerted in ${left} s` : 'HQ has been alerted';
+      $('prompt-timer').textContent = left ? `La base sera alertée dans ${left} s` : 'La base a été alertée';
     };
     tick();
     promptTimer = setInterval(tick, 1000);
@@ -533,7 +533,7 @@
     recognizer.continuous = true;
     recognizer.onresult = (e) => {
       const said = Array.from(e.results).map((r) => r[0].transcript).join(' ').toLowerCase();
-      $('prompt-heard').textContent = `Heard: « ${said} »`;
+      $('prompt-heard').textContent = `Entendu : « ${said} »`;
       if (/(ça|ca|sa) va|oui|je vais bien|\bok\b|okay|yes|fine|i'?m good|all good/.test(said)) answerOk('voice');
     };
     recognizer.onend = () => { if (!$('prompt').hidden && recognizer) setTimeout(listen, 300); };
@@ -543,7 +543,7 @@
     hidePrompt();
     socket.emit('explorer:ok', () => {});
     say('thanks');
-    toast(how === 'voice' ? 'Heard you. Base station informed.' : 'Base station knows you are OK.');
+    toast(how === 'voice' ? 'Bien entendu. La base est prévenue.' : 'La base sait que ça va.');
   }
   $('prompt-ok').onclick = () => answerOk('tap');
 
@@ -558,7 +558,7 @@
       vibrate([300, 100, 300, 100, 300]);
       say('sos');
       const sent = await outboxSend('/sos', position ? { lat: position.lat, lon: position.lon } : {}, 'sos');
-      if (sent) toast('SOS sent. QrX16 is coming. Base station is alerted.');
+      if (sent) toast('SOS envoyé. QrX16 arrive. La base est alertée.');
       else sosPending();
     }, 2000);
   });
@@ -577,12 +577,12 @@
     if (!bar.children.length) bar.innerHTML = '<i></i>'.repeat(20);
     bar.className = 'score-bar lvl-' + s.level;
     Array.from(bar.children).forEach((seg, i) => seg.classList.toggle('on', i < Math.round(s.score / 5)));
-    const titles = { ok: 'Steady', watch: 'Slow down', danger: 'Stop. Rest now.' };
-    $('status-title').textContent = s.lastSeen ? titles[s.level] : 'Ready';
-    $('status-sub').textContent = s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'All signals normal';
+    const titles = { ok: 'Tout va bien', watch: 'Ralentissez', danger: 'Stop. Reposez-vous.' };
+    $('status-title').textContent = s.lastSeen ? titles[s.level] : 'Prêt';
+    $('status-sub').textContent = s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux';
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
-      : '<li class="muted">Nothing. All signals normal.</li>';
+      : '<li class="muted">Rien. Tous les signaux sont normaux.</li>';
     renderWhy(s);
     if (s.level !== lastLevel && s.level === 'danger') vibrate([200, 100, 200]);
     lastLevel = s.level;
@@ -590,9 +590,9 @@
 
   // ── Why the score is what it is, and what changed it ───────────
   const WHY = {
-    immobile: 'Not moving', gait: 'Unsteady walking', reaction: 'Slower reactions than your normal',
-    heat: 'Heat', pulse: 'Heart rate', tasks: 'Camp routines overdue', water: 'Water', food: 'Food',
-    silence: 'No signal from this phone',
+    immobile: 'Immobile', gait: 'Marche irrégulière', reaction: 'Réflexes plus lents que d’habitude',
+    heat: 'Chaleur', pulse: 'Pouls', tasks: 'Routines du camp en retard', water: 'Eau', food: 'Nourriture',
+    silence: 'Plus de signal de ce téléphone',
   };
   let prevFactors = null, prevScore = null;
   const whyLog = [];
@@ -600,7 +600,7 @@
     $('why-score').textContent = s.score;
     $('why-now').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><b class="mono">−${f.penalty}</b><span><strong>${esc(WHY[f.key] || f.key)}</strong> ${esc(f.detail)}</span></li>`).join('')
-      : '<li class="muted">Nothing is lowering it. 100 means every signal is normal.</li>';
+      : '<li class="muted">Rien ne le fait baisser. 100 veut dire que tous les signaux sont normaux.</li>';
     const now = Object.fromEntries(s.factors.map((f) => [f.key, f.penalty]));
     if (prevFactors && prevScore !== s.score) {
       // Only note real moves (≥ 3 points), not the minute-by-minute creep.
@@ -608,7 +608,7 @@
       const moves = [];
       for (const k of keys) {
         const d = (prevFactors[k] || 0) - (now[k] || 0);
-        if (Math.abs(d) >= 3) moves.push(`${d > 0 ? '+' : '−'}${Math.abs(d)} ${WHY[k] || k}${d > 0 ? ' (better)' : ''}`);
+        if (Math.abs(d) >= 3) moves.push(`${d > 0 ? '+' : '−'}${Math.abs(d)} ${WHY[k] || k}${d > 0 ? ' (mieux)' : ''}`);
       }
       if (moves.length) {
         whyLog.unshift({ at: new Date(), from: prevScore, to: s.score, text: moves.join(', ') });
@@ -620,7 +620,7 @@
   }
 
   // ── Where is camp? Distance, direction, and "I'm at camp" ─────
-  const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const COMPASS = ['le nord', 'le nord-est', 'l’est', 'le sud-est', 'le sud', 'le sud-ouest', 'l’ouest', 'le nord-ouest'];
   function bearing(a, b) {
     const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r);
     const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
@@ -631,8 +631,8 @@
     const d = metres(position, cfg.camp);
     const arrow = $('camp-arrow');
     if (d < 60) {
-      $('camp-dist').textContent = 'You are at camp';
-      $('camp-dir').textContent = $('set-demo').checked ? 'Demo: your start point counts as the Namib camp' : 'Within 60 m of base camp';
+      $('camp-dist').textContent = 'Vous êtes au camp';
+      $('camp-dir').textContent = $('set-demo').checked ? 'Démo : votre point de départ compte comme le camp du Namib' : 'À moins de 60 m du camp de base';
       arrow.style.transform = 'none'; arrow.classList.add('home');
       return;
     }
@@ -640,24 +640,24 @@
     arrow.classList.remove('home');
     arrow.style.transform = `rotate(${b}deg)`;
     $('camp-dist').textContent = fmtDist(d);
-    $('camp-dir').textContent = `Head ${COMPASS[Math.round(b / 45) % 8]} (arrow: north is up)`;
+    $('camp-dir').textContent = `Direction ${COMPASS[Math.round(b / 45) % 8]} (flèche : le nord est en haut)`;
   }
   $('camp-here').onclick = async () => {
-    if (!position) return toast('Waiting for GPS.');
+    if (!position) return toast('En attente du GPS.');
     if ($('set-demo').checked) {
       // Demo: the Namib camp is virtual, so re-anchor it on where you stand now.
       if (lastReal) setOrigin({ ...lastReal });
       position = { ...cfg.camp };
       updateMeOnMap(); renderCamp();
-      return toast('Camp set to where you are standing (demo).');
+      return toast('Camp placé là où vous êtes (démo).');
     }
     try {
       const r = await api('/camp', { method: 'POST', body: { lat: position.lat, lon: position.lon } });
-      if (r.pending) return toast('Asked the base station to move camp here. It moves once they approve.');
+      if (r.pending) return toast('Demande envoyée à la base pour déplacer le camp ici. Il bougera une fois validé.');
       cfg.camp = r.camp; cfg.helipad = r.helipad;
       store.set('cfg', cfg);
       moveCampOnMap(); renderCamp();
-      toast('Base camp is now here. The rover and robots park here.');
+      toast('Le camp de base est maintenant ici. Le rover et les robots s’y garent.');
     } catch (err) { toast(err.message); }
   };
 
@@ -689,10 +689,10 @@
   }
 
   function initMap() {
-    if (typeof L === 'undefined') { $('map').textContent = 'Map needs a connection'; return; }
+    if (typeof L === 'undefined') { $('map').textContent = 'La carte a besoin de réseau'; return; }
     map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView([cfg.camp.lat, cfg.camp.lon], 14);
     tameScrollZoom(map);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, crossOrigin: true, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, crossOrigin: true, attribution: '&copy; contributeurs OpenStreetMap' }).addTo(map);
     campMarker = L.marker([cfg.camp.lat, cfg.camp.lon], { icon: pin('tent') }).addTo(map);
     heliMarker = L.marker([cfg.helipad.lat, cfg.helipad.lon], { icon: pin('heli') }).addTo(map);
   }
@@ -743,15 +743,15 @@
       const sec = left / (SPEED[r.id] || 65);
       const eta = sec < 60 ? '< 1 min' : `~${Math.round(sec / 60)} min`;
       let k, title, what;
-      if (r.id === 'HELI') { k = 'heli'; title = 'Helicopter coming'; what = 'Flying to the landing zone'; }
-      else if (rescuePhase === 'returning') { k = 'rescue'; title = 'QrX16 · you are aboard'; what = 'Driving you back to camp'; }
-      else if (rescuePhase === 'dispatched') { k = 'rescue'; title = 'QrX16 coming for you'; what = 'Stay where you are, in the shade'; }
-      else if (delivery?.leg === 'out') { k = 'supply'; title = 'QrX16 bringing supplies'; what = 'Stay where you are'; }
-      else if (delivery?.leg === 'back') { k = 'back'; title = 'QrX16 heading home'; what = 'Supplies delivered, driving to camp'; }
-      else { k = 'move'; title = 'QrX16 on the move'; what = 'Driving across the sector'; }
+      if (r.id === 'HELI') { k = 'heli'; title = 'L’hélicoptère arrive'; what = 'En vol vers la zone d’atterrissage'; }
+      else if (rescuePhase === 'returning') { k = 'rescue'; title = 'QrX16 · vous êtes à bord'; what = 'Il vous ramène au camp'; }
+      else if (rescuePhase === 'dispatched') { k = 'rescue'; title = 'QrX16 vient vous chercher'; what = 'Restez où vous êtes, à l’ombre'; }
+      else if (delivery?.leg === 'out') { k = 'supply'; title = 'QrX16 apporte des réserves'; what = 'Restez où vous êtes'; }
+      else if (delivery?.leg === 'back') { k = 'back'; title = 'QrX16 rentre'; what = 'Réserves livrées, retour au camp'; }
+      else { k = 'move'; title = 'QrX16 en mouvement'; what = 'Il traverse le secteur'; }
       rows.push(`<div class="inb" data-k="${k}"><svg viewBox="0 0 24 24">${ICONS[r.id === 'HELI' ? 'heli' : 'rover']}</svg>
-        <div class="t"><strong>${title}</strong><span>${what} · ${fmtDist(left)} left</span></div>
-        <div class="eta"><b class="mono">${eta}</b><small>arrives</small></div></div>`);
+        <div class="t"><strong>${title}</strong><span>${what} · encore ${fmtDist(left)}</span></div>
+        <div class="eta"><b class="mono">${eta}</b><small>arrivée</small></div></div>`);
     }
     $('inbound').innerHTML = rows.join('');
     $('inbound').hidden = !rows.length;
@@ -769,13 +769,13 @@
     const v = await api(`/trips/${tripId}/verdict`);
     const el = $('verdict');
     el.className = 'verdict ' + v.verdict;
-    $('verdict-word').textContent = v.verdict;
-    $('verdict-sub').textContent = { GO: 'Clear to leave.', WAIT: 'You can leave, but better wait:', 'NO-GO': 'Do not leave yet. Fix this first:' }[v.verdict] || '';
+    $('verdict-word').textContent = { GO: 'GO', WAIT: 'ATTENDRE', 'NO-GO': 'NO-GO' }[v.verdict] || v.verdict;
+    $('verdict-sub').textContent = { GO: 'Vous pouvez partir.', WAIT: 'Vous pouvez partir, mais mieux vaut attendre :', 'NO-GO': 'Ne partez pas encore. À régler d’abord :' }[v.verdict] || '';
     const checks = v.checks || [];
     const bad = checks.filter((c) => c.level !== 'ok').sort((x, y) => (x.level === 'nogo' ? 0 : 1) - (y.level === 'nogo' ? 0 : 1));
     const good = checks.filter((c) => c.level === 'ok');
     $('verdict-reasons').innerHTML = bad.map((c) => `<li data-l="${c.level}"><b>${esc(c.label)}</b> ${esc(c.detail)}</li>`).join('')
-      + (good.length ? `<li class="v-pass" title="${esc(good.map((c) => c.label + ': ' + c.detail).join('\n'))}"><b>Passed</b> ${good.map((c) => esc(c.label)).join(' · ')}</li>` : '');
+      + (good.length ? `<li class="v-pass" title="${esc(good.map((c) => c.label + ': ' + c.detail).join('\n'))}"><b>Validé</b> ${good.map((c) => esc(c.label)).join(' · ')}</li>` : '');
     $('verdict-pack').hidden = !bad.some((c) => ['pack', 'batteries', 'stock'].includes(c.key));
   }
   let verdictT = null;
@@ -783,9 +783,9 @@
   $('verdict-pack').onclick = () => document.querySelector('[data-tab="pack"]').click();
 
   // ── Water & food ──────────────────────────────────────────────
-  const litres = (ml) => (ml / 1000).toFixed(1);
-  const agoMin = (m) => (m == null ? 'nothing yet today' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} ago`);
-  const TAGS = { ok: 'OK', low: 'Low', dry: 'Short', over: 'Too much', empty: 'Empty' };
+  const litres = (ml) => (ml / 1000).toFixed(1).replace('.', ',');
+  const agoMin = (m) => (m == null ? 'rien encore aujourd’hui' : m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
+  const TAGS = { ok: 'OK', low: 'Bas', dry: 'Manque', over: 'Trop', empty: 'Vide' };
   // Bar = what he logged against today's goal; tick = what his body has used so far.
   function bar(id, have, goal, used) {
     const max = Math.max(have, goal, used, 1);
@@ -798,12 +798,12 @@
     $('fw-goal').textContent = litres(w.goalMl);
     bar('fw', w.drunkMl, w.goalMl, w.needMl);
     $('fw').dataset.s = w.status; $('fw-tag').textContent = TAGS[w.status];
-    $('fw-note').textContent = `Body used about ${litres(w.needMl)} L so far · last drink ${agoMin(w.lastDrinkMin)} · in this heat, sip every ${w.everyMin} min` + (w.lastHourMl ? ` · ${litres(w.lastHourMl)} L this hour` : '');
+    $('fw-note').textContent = `Le corps a utilisé environ ${litres(w.needMl)} L · dernière boisson ${agoMin(w.lastDrinkMin)} · par cette chaleur, buvez toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${litres(w.lastHourMl)} L cette heure-ci` : '');
     $('ff-eaten').textContent = d.eatenKcal;
     $('ff-goal').textContent = d.goalKcal;
     bar('ff', d.eatenKcal, d.goalKcal, d.needKcal);
     $('ff').dataset.s = d.status; $('ff-tag').textContent = TAGS[d.status];
-    $('ff-note').textContent = `Body used about ${d.needKcal} kcal so far · last food ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1)} km walked today`;
+    $('ff-note').textContent = `Le corps a utilisé environ ${d.needKcal} kcal · dernier repas ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui`;
     const a = f.advice.find((x) => x.severity === 'warning') || f.advice[0];
     $('fuel-advice').hidden = !a;
     if (a) { $('fuel-advice').textContent = phrase(a.key, a.params) || a.text; $('fuel-advice').dataset.s = a.severity; }
@@ -811,19 +811,19 @@
   document.querySelectorAll('[data-in]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
     try {
-      const what = b.dataset.in === 'water' ? `${b.dataset.amt >= 1000 ? litres(b.dataset.amt) + ' L' : b.dataset.amt + ' ml'} of water` : b.dataset.in === 'salts' ? 'a salt sachet' : (b.dataset.amt >= 700 ? 'a meal' : 'a snack');
+      const what = b.dataset.in === 'water' ? `${b.dataset.amt >= 1000 ? litres(b.dataset.amt) + ' L' : b.dataset.amt + ' ml'} d’eau` : b.dataset.in === 'salts' ? 'un sachet de sels' : (b.dataset.amt >= 700 ? 'un repas' : 'un en-cas');
       const sent = await outboxSend('/intake', { kind: b.dataset.in, amount: +b.dataset.amt }, 'intake');
-      toast(sent ? `Logged ${what}.` : `Logged ${what} on the phone. It will reach base when there is signal.`);
+      toast(sent ? `Noté : ${what}.` : `Noté sur le téléphone : ${what}. La base le recevra dès qu’il y aura du réseau.`);
     } finally { b.disabled = false; }
   });
   outboxDone.intake = (r) => { if (r?.fuel) renderFuel(r.fuel); loadSupplies(); };
   $('fuel-undo').onclick = async () => {
     // Not sent yet? Just drop it from the phone.
     const i = outbox.map((x) => x.kind).lastIndexOf('intake');
-    if (i >= 0) { outbox.splice(i, 1); saveOutbox(); return toast('Last entry removed (it had not been sent yet).'); }
+    if (i >= 0) { outbox.splice(i, 1); saveOutbox(); return toast('Dernière saisie supprimée (elle n’avait pas encore été envoyée).'); }
     const r = await api('/intake/last', { method: 'DELETE' });
     renderFuel(r.fuel); loadSupplies();
-    toast(r.removed ? 'Last entry removed.' : 'Nothing to undo.');
+    toast(r.removed ? 'Dernière saisie supprimée.' : 'Rien à annuler.');
   };
   $('test-btn').onclick = () => void reactionTest();
 
@@ -836,14 +836,14 @@
     if (fuel) { const sta = Math.round(100 - 100 * (fuel.fatigue ?? 0)); $('ss-stamina').textContent = sta + '%'; $('ss-stamina').dataset.s = sta < 40 ? 'alarm' : sta < 65 ? 'warning' : ''; }
     $('ss-water').textContent = st.waterDays; $('ss-water').dataset.s = st.waterDays < 0.5 ? 'alarm' : st.waterDays < 2 ? 'warning' : '';
     $('ss-food').textContent = st.foodDays; $('ss-food').dataset.s = st.foodDays < 1 ? 'alarm' : st.foodDays < 3 ? 'warning' : '';
-    $('ss-fire').textContent = st.canMakeFire ? 'Yes' : 'No'; $('ss-fire').dataset.s = st.canMakeFire ? '' : 'alarm';
+    $('ss-fire').textContent = st.canMakeFire ? 'Oui' : 'Non'; $('ss-fire').dataset.s = st.canMakeFire ? '' : 'alarm';
     const order = { alarm: 0, warning: 1, info: 2 };
     const sc = [...st.scenarios].sort((a, b) => order[a.severity] - order[b.severity]);
     $('sup-scen').innerHTML = sc.length
       ? sc.map((x) => `<li data-s="${x.severity}"><strong>${esc(x.title)}</strong><span>${esc(x.text)}</span><em>${esc(x.action)}</em></li>`).join('')
-      : `<li><span>Stock is fine for now.${st.nearestSource ? ` Nearest water source: ${esc(st.nearestSource.name)}, ${st.nearestSource.km} km.` : ''}</span></li>`;
+      : `<li><span>Les réserves suffisent pour l’instant.${st.nearestSource ? ` Point d’eau le plus proche : ${esc(st.nearestSource.name)}, ${st.nearestSource.km} km.` : ''}</span></li>`;
     $('sup-refill').disabled = !st.atCamp;
-    $('sup-refill').textContent = st.atCamp ? 'Refill pack from camp' : 'Refill pack (only at camp)';
+    $('sup-refill').textContent = st.atCamp ? 'Remplir le sac au camp' : 'Remplir le sac (seulement au camp)';
     const top = sc.find((x) => x.severity !== 'info');
     $('sup-top').hidden = !top;
     if (top) { $('sup-top').textContent = `${top.title}. ${top.action}`; $('sup-top').dataset.s = top.severity; }
@@ -865,14 +865,14 @@
   function renderSupplies(d) {
     supRows = d.items;
     const row = (it) => `<li class="${it.qty <= 0 ? 'zero' : ''}">${supSvg(it.key)}<span class="n">${esc(it.name)}</span>
-      <button class="chip" data-sup="${it.key}" data-d="-1" aria-label="Less ${esc(it.name)}">−</button>
+      <button class="chip" data-sup="${it.key}" data-d="-1" aria-label="Moins : ${esc(it.name)}">−</button>
       <b class="q mono">${fmtQty(it.qty, it.unit)}<small>${esc(it.unit)}</small></b>
-      <button class="chip" data-sup="${it.key}" data-d="1" aria-label="More ${esc(it.name)}">+</button></li>`;
+      <button class="chip" data-sup="${it.key}" data-d="1" aria-label="Plus : ${esc(it.name)}">+</button></li>`;
     supRowHtml = row;
     renderCats();
-    $('sup-src').innerHTML = d.sources.map((w) => `<li><svg class="dev-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>${w.status === 'dry' ? '<path d="M5 5l14 14"/>' : ''}</svg><span class="n">${esc(w.name)}<br><small class="fine">${w.treated ? 'Safe to drink' : 'Treat before drinking'}${w.note ? ' · ' + esc(w.note) : ''}</small></span>
-      <b class="q">${w.status === 'dry' ? 'Dry' : w.status === 'ok' ? 'Has water' : 'Unchecked'}</b>
-      <button class="chip" data-src="${w.id}" data-st="${w.status === 'dry' ? 'ok' : 'dry'}">${w.status === 'dry' ? 'Has water' : 'Mark dry'}</button></li>`).join('');
+    $('sup-src').innerHTML = d.sources.map((w) => `<li><svg class="dev-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>${w.status === 'dry' ? '<path d="M5 5l14 14"/>' : ''}</svg><span class="n">${esc(w.name)}<br><small class="fine">${w.treated ? 'Potable' : 'À traiter avant de boire'}${w.note ? ' · ' + esc(w.note) : ''}</small></span>
+      <b class="q">${w.status === 'dry' ? 'À sec' : w.status === 'ok' ? 'Il y a de l’eau' : 'Non vérifié'}</b>
+      <button class="chip" data-src="${w.id}" data-st="${w.status === 'dry' ? 'ok' : 'dry'}">${w.status === 'dry' ? 'Il y a de l’eau' : 'Marquer à sec'}</button></li>`).join('');
     if (d.status) renderSupStatus(d.status, null);
   }
   async function loadSupplies() { try { renderSupplies(await api('/supplies')); } catch { /* offline: keep what is shown */ } }
@@ -891,7 +891,7 @@
     } catch (err) { toast(err.message); } finally { b.disabled = false; }
   });
   $('sup-refill').onclick = async () => {
-    try { await api('/supplies/refill', { method: 'POST', body: {} }); toast('Pack refilled from the camp store.'); await loadSupplies(); }
+    try { await api('/supplies/refill', { method: 'POST', body: {} }); toast('Sac rempli avec les réserves du camp.'); await loadSupplies(); }
     catch (err) { toast(err.message); }
   };
 
@@ -918,23 +918,23 @@
   function renderPower(v) { powerV = v; renderCats(); if (typeof radioFollowPower === 'function') { radioFollowPower(); lampFollowPower(); satFollowPower(); bcnFollowPower(); renderRemote(); strapFollowPower(); } }
   function bankHtml(b, speed) {
     const pct = Math.round(b.level * 1000) / 10;
-    return `<div class="bank"><div class="bank-top"><span class="bank-ic">${devSvg('bank')}${battSvg(b.level, false)}</span><span>Power bank</span><b class="mono">${pct.toFixed(1)}%</b></div>
+    return `<div class="bank"><div class="bank-top"><span class="bank-ic">${devSvg('bank')}${battSvg(b.level, false)}</span><span>Batterie externe</span><b class="mono">${pct.toFixed(1)}%</b></div>
       <div class="bank-bar"><i style="width:${pct}%" data-s="${pct < 20 ? 'low' : pct < 50 ? 'mid' : 'high'}"></i></div>
-      <p class="fine">${Math.round(b.wh)} of ${b.capacity_wh} Wh left${b.drawW > 0 ? ` · giving ${b.drawW.toFixed(0)} W, −${b.pctPerMin.toFixed(2)}% per min` : ' · nothing charging'} · simulated ${speed}× faster</p></div>`;
+      <p class="fine">${Math.round(b.wh)} Wh restants sur ${b.capacity_wh}${b.drawW > 0 ? ` · fournit ${b.drawW.toFixed(0)} W, −${b.pctPerMin.toFixed(2)} % par min` : ' · rien en charge'} · simulé ${speed}× plus vite</p></div>`;
   }
   let packTimer = null; // pack list shows the same battery levels; refresh it at most every 5 s while charging
   const refreshPackSoon = () => { if (!packTimer) packTimer = setTimeout(() => { packTimer = null; loadPack().catch(() => {}); }, 5000); };
   async function loadPower() { try { renderPower(await api('/power')); } catch { /* offline */ } }
   // ── VHF radio: news bulletin (spoken) or music (generated on the phone, works with no signal) ──
   const radio = { station: null, ctx: null, master: null, noise: null, timer: null, eqTimer: null, step: 0 };
-  const STATIONS = { news: { freq: '88.4', name: 'Radio Namib · News' }, music: { freq: '102.7', name: 'Desert FM · Music' } };
+  const STATIONS = { news: { freq: '88.4', name: 'Radio Namib · Infos' }, music: { freq: '102.7', name: 'Désert FM · Musique' } };
   function openRadio() { $('radio').hidden = false; renderRadioBatt(); }
   $('radio-close').onclick = () => { $('radio').hidden = true; };
   $('radio').addEventListener('click', (e) => { if (e.target === $('radio')) $('radio').hidden = true; });
   function renderRadioBatt() {
     const d = powerV?.devices.find((x) => x.id === 'radio');
     if (!d) return;
-    $('radio-batt').textContent = `Battery ${Math.round(d.level * 100)}%` + (d.in_use ? ` · ${d.emptyInMin} min of listening left` : '');
+    $('radio-batt').textContent = `Batterie ${Math.round(d.level * 100)} %` + (d.in_use ? ` · encore ${d.emptyInMin} min d’écoute` : '');
   }
   function audio() {
     if (!radio.ctx) {
@@ -979,12 +979,12 @@
     const sup = (await api('/supplies').catch(() => null))?.status;
     const d = w?.daily?.[1];
     const lines = [
-      'This is Radio Namib, news for the desert.',
-      w ? `Weather now: ${Math.round(w.temperatureC)} degrees, feels like ${Math.round(w.heatIndexC)}, wind ${Math.round(w.windKmh)} kilometres an hour.` : 'No weather report this hour.',
-      d ? `Tomorrow: up to ${Math.round(d.maxTempC)} degrees, down to ${Math.round(d.minTempC)} at night${d.rainChance >= 30 ? `, ${d.rainChance} percent chance of rain, keep your firewood covered` : ', no rain expected'}.` : '',
-      w && w.heatIndexC >= 38 ? 'Heat warning: stay in the shade between eleven and four, and drink small amounts often.' : 'Good walking conditions in the early morning.',
-      sup ? `Your camp: about ${sup.waterDays} days of water and ${sup.foodDays} days of food.${sup.scenarios.find((x) => x.severity !== 'info') ? ' Base station has a supply warning for you, check the Pack page.' : ''}` : '',
-      'Music after the news on one oh two point seven.',
+      'Ici Radio Namib, les nouvelles du désert.',
+      w ? `Météo : ${Math.round(w.temperatureC)} degrés, ressenti ${Math.round(w.heatIndexC)}, vent ${Math.round(w.windKmh)} kilomètres heure.` : 'Pas de bulletin météo cette heure-ci.',
+      d ? `Demain : jusqu’à ${Math.round(d.maxTempC)} degrés, ${Math.round(d.minTempC)} la nuit${d.rainChance >= 30 ? `, ${d.rainChance} pour cent de risque de pluie, couvrez votre bois` : ', pas de pluie prévue'}.` : '',
+      w && w.heatIndexC >= 38 ? 'Alerte chaleur : restez à l’ombre entre onze heures et seize heures, et buvez peu mais souvent.' : 'Bonnes conditions de marche tôt le matin.',
+      sup ? `Votre camp : environ ${sup.waterDays} jours d’eau et ${sup.foodDays} jours de vivres.${sup.scenarios.find((x) => x.severity !== 'info') ? ' La base a une alerte réserves pour vous, voyez l’onglet Sac.' : ''}` : '',
+      'De la musique après les infos, sur cent deux point sept.',
     ];
     return lines.filter(Boolean).join(' ');
   }
@@ -993,7 +993,7 @@
     const speakOnce = async () => {
       if (radio.station !== 'news') return;
       const u = new SpeechSynthesisUtterance(await newsText());
-      u.lang = 'en-US'; u.rate = 0.98; if (voice && voice.lang.startsWith('en')) u.voice = voice;
+      u.lang = 'fr-FR'; u.rate = 0.98; if (voice && voice.lang.startsWith('fr')) u.voice = voice;
       u.onend = () => { radio.timer = setTimeout(speakOnce, 4000); };
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     };
@@ -1026,7 +1026,7 @@
     $('radio').className = 'radio-sheet' + (station ? ' on ' + station : '');
     document.querySelectorAll('[data-station]').forEach((b) => b.classList.toggle('sel', b.dataset.station === station));
     $('radio-freq').textContent = station ? STATIONS[station].freq : '--.-';
-    $('radio-now').textContent = station ? STATIONS[station].name : 'Off';
+    $('radio-now').textContent = station ? STATIONS[station].name : 'Éteinte';
     if (!station) { if (was) api('/power/radio/use', { method: 'POST', body: { on: false } }).then(renderPower).catch(() => {}); return; }
     if (!was) {
       radio.starting = true; // ignore power updates sent before the server knows it is on
@@ -1043,11 +1043,11 @@
   function radioFollowPower() {
     renderRadioBatt();
     const d = powerV?.devices.find((x) => x.id === 'radio');
-    if (radio.station && !radio.starting && d && !d.in_use) { tune(null); $('radio-now').textContent = d.level <= 0 ? 'Battery empty. Charge the radio.' : 'Off'; }
+    if (radio.station && !radio.starting && d && !d.in_use) { tune(null); $('radio-now').textContent = d.level <= 0 ? 'Batterie vide. Rechargez la radio.' : 'Éteinte'; }
   }
 
   // ── Headlamp: three modes, each draining the battery at its own rate; the screen can be the light ──
-  const LAMP = { low: { w: 0.4, name: 'Low · 60 lumens' }, high: { w: 2.5, name: 'High · 400 lumens' }, red: { w: 0.25, name: 'Red · keeps your night vision' } };
+  const LAMP = { low: { w: 0.4, name: 'Faible · 60 lumens' }, high: { w: 2.5, name: 'Fort · 400 lumens' }, red: { w: 0.25, name: 'Rouge · garde la vision de nuit' } };
   const lamp = { mode: null, starting: false };
   function openLamp() { $('lamp').hidden = false; renderLampBatt(); }
   $('lamp-close').onclick = () => { $('lamp').hidden = true; };
@@ -1055,7 +1055,7 @@
   function renderLampBatt() {
     const d = powerV?.devices.find((x) => x.id === 'headlamp');
     if (!d) return;
-    $('lamp-batt').textContent = `Battery ${Math.round(d.level * 100)}%` + (d.in_use ? ` · ${d.emptyInMin} min of light left` : '');
+    $('lamp-batt').textContent = `Batterie ${Math.round(d.level * 100)} %` + (d.in_use ? ` · encore ${d.emptyInMin} min de lumière` : '');
   }
   function showTorch() {
     const on = lamp.mode && $('lamp-screen').checked;
@@ -1068,7 +1068,7 @@
     lamp.mode = mode;
     $('lamp').className = 'radio-sheet lamp-sheet' + (mode ? ' ' + mode : '');
     document.querySelectorAll('[data-lmode]').forEach((b) => b.classList.toggle('sel', b.dataset.lmode === mode));
-    $('lamp-now').textContent = mode ? LAMP[mode].name : 'Off';
+    $('lamp-now').textContent = mode ? LAMP[mode].name : 'Éteinte';
     showTorch();
     lamp.starting = true;
     try { renderPower(await api('/power/headlamp/use', { method: 'POST', body: mode ? { on: true, watts: LAMP[mode].w } : { on: false } })); }
@@ -1085,7 +1085,7 @@
     if (lamp.mode && !lamp.starting && d && !d.in_use) {
       lamp.mode = null; $('lamp').className = 'radio-sheet lamp-sheet'; showTorch();
       document.querySelectorAll('[data-lmode]').forEach((b) => b.classList.remove('sel'));
-      $('lamp-now').textContent = d.level <= 0 ? 'Battery empty. Charge the headlamp.' : 'Off';
+      $('lamp-now').textContent = d.level <= 0 ? 'Batterie vide. Rechargez la frontale.' : 'Éteinte';
     }
   }
 
@@ -1100,8 +1100,8 @@
   $('sat').addEventListener('click', (e) => { if (e.target === $('sat')) $('sat').hidden = true; });
   const satTime = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const satLi = (m) => m.sender === 'system' ? `<li class="sys">${esc(m.text)} · ${satTime(m.ts)}</li>`
-    : `<li class="${m.sender === 'explorer' ? 'me' : ''}">${esc(m.text)}<small>${m.sender === 'explorer' ? 'You' : 'Base Station'} · ${satTime(m.ts)}</small></li>`;
-  function renderSatMsgs(list) { $('sat-msgs').innerHTML = list.length ? list.map(satLi).join('') : '<li class="sys">No messages yet.</li>'; }
+    : `<li class="${m.sender === 'explorer' ? 'me' : ''}">${esc(m.text)}<small>${m.sender === 'explorer' ? 'Vous' : 'La base'} · ${satTime(m.ts)}</small></li>`;
+  function renderSatMsgs(list) { $('sat-msgs').innerHTML = list.length ? list.map(satLi).join('') : '<li class="sys">Pas encore de message.</li>'; }
   function addSatMsg(m) {
     if ($('sat-msgs').querySelector('.sys:only-child')) $('sat-msgs').innerHTML = '';
     $('sat-msgs').insertAdjacentHTML('beforeend', satLi(m));
@@ -1110,7 +1110,7 @@
   function renderSatBatt() {
     const d = powerV?.devices.find((x) => x.id === 'satphone');
     if (!d) return;
-    $('sat-batt').textContent = `Battery ${Math.round(d.level * 100)}%` + (d.in_use ? ` · ${d.emptyInMin} min of talk left` : '');
+    $('sat-batt').textContent = `Batterie ${Math.round(d.level * 100)} %` + (d.in_use ? ` · encore ${d.emptyInMin} min d’appel` : '');
   }
   function bars(n) { [...$('sat-bars').children].forEach((r, i) => r.classList.toggle('on', i < n)); }
   async function sendSat(text) {
@@ -1121,27 +1121,27 @@
   document.querySelectorAll('[data-satq]').forEach((b) => b.onclick = () => sendSat(b.dataset.satq));
   function endCallView(note) {
     clearInterval(sat.tick); sat.call = null; sat.searching = false;
-    $('sat').classList.remove('calling'); $('sat-call').textContent = 'Call Base Station';
-    $('sat-sig').textContent = note || 'Ready'; $('sat-call-t').textContent = ''; bars(0);
+    $('sat').classList.remove('calling'); $('sat-call').textContent = 'Appeler la base';
+    $('sat-sig').textContent = note || 'Prêt'; $('sat-call-t').textContent = ''; bars(0);
   }
   $('sat-call').onclick = async () => {
     if (sat.call || sat.searching) { // hang up
-      endCallView('Call ended');
+      endCallView('Appel terminé');
       api('/sat/call', { method: 'POST', body: { on: false } }).then(() => loadPower()).catch(() => {});
       return;
     }
     // Looking for satellites takes a few seconds, like the real thing.
     sat.searching = true;
-    $('sat').classList.add('calling'); $('sat-call').textContent = 'Cancel';
-    for (let i = 1; i <= 4 && sat.searching; i++) { $('sat-sig').textContent = `Searching satellites · ${i}/4`; bars(i); await new Promise((r) => setTimeout(r, 700)); }
+    $('sat').classList.add('calling'); $('sat-call').textContent = 'Annuler';
+    for (let i = 1; i <= 4 && sat.searching; i++) { $('sat-sig').textContent = `Recherche des satellites · ${i}/4`; bars(i); await new Promise((r) => setTimeout(r, 700)); }
     if (!sat.searching) return;
-    $('sat-sig').textContent = 'Calling Base Station…';
+    $('sat-sig').textContent = 'Appel de la base…';
     await new Promise((r) => setTimeout(r, 1200));
     if (!sat.searching) return;
     try { await api('/sat/call', { method: 'POST', body: { on: true } }); }
     catch (err) { endCallView(err.message); return; }
     sat.searching = false; sat.call = Date.now();
-    $('sat-sig').textContent = 'Connected · Base Station'; $('sat-call').textContent = 'Hang up';
+    $('sat-sig').textContent = 'En ligne · la base'; $('sat-call').textContent = 'Raccrocher';
     sat.tick = setInterval(() => {
       const s = Math.floor((Date.now() - sat.call) / 1000);
       $('sat-call-t').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -1152,7 +1152,7 @@
   function satFollowPower() {
     renderSatBatt();
     const d = powerV?.devices.find((x) => x.id === 'satphone');
-    if (sat.call && d && !d.in_use) { endCallView(d.level <= 0 ? 'Battery empty. Call dropped.' : 'Call ended'); if (d.level <= 0) api('/sat/call', { method: 'POST', body: { on: false } }).catch(() => {}); }
+    if (sat.call && d && !d.in_use) { endCallView(d.level <= 0 ? 'Batterie vide. Appel coupé.' : 'Appel terminé'); if (d.level <= 0) api('/sat/call', { method: 'POST', body: { on: false } }).catch(() => {}); }
   }
 
   // ── GPS distress beacon: self-test, or open the cover and hold 3 s to call rescue ──
@@ -1166,30 +1166,30 @@
     $('bcn').className = 'radio-sheet bcn-sheet ' + mode;
     $('bcn-ready').hidden = mode !== 'ready'; $('bcn-arm').hidden = mode !== 'armed'; $('bcn-on').hidden = mode !== 'on';
     clearInterval(bcn.tick);
-    if (mode === 'ready') { $('bcn-state').textContent = 'Ready · cover closed'; $('bcn-win').textContent = 'READY'; }
-    if (mode === 'armed') { $('bcn-state').textContent = 'Cover open'; $('bcn-win').textContent = 'ARMED'; }
+    if (mode === 'ready') { $('bcn-state').textContent = 'Prête · capot fermé'; $('bcn-win').textContent = 'PRÊTE'; }
+    if (mode === 'armed') { $('bcn-state').textContent = 'Capot ouvert'; $('bcn-win').textContent = 'ARMÉE'; }
     if (mode === 'on') {
       bcn.since = since || Date.now();
-      const upd = () => { const s = Math.floor((Date.now() - bcn.since) / 1000); $('bcn-state').textContent = `Transmitting distress · ${Math.floor(s / 60)} min ${s % 60} s`; };
+      const upd = () => { const s = Math.floor((Date.now() - bcn.since) / 1000); $('bcn-state').textContent = `Détresse en cours d’émission · ${Math.floor(s / 60)} min ${s % 60} s`; };
       upd(); bcn.tick = setInterval(upd, 1000);
       $('bcn-win').textContent = '406 MHz';
-      $('bcn-info').textContent = 'Rescue has your position. Stay where you are, in the shade, and keep the beacon pointing at the sky.';
-    } else $('bcn-info').textContent = 'Use only if your life is in danger and nothing else works. Rescue comes to your position.';
+      $('bcn-info').textContent = 'Les secours ont votre position. Restez où vous êtes, à l’ombre, la balise tournée vers le ciel.';
+    } else $('bcn-info').textContent = 'Seulement si votre vie est en danger et que rien d’autre ne marche. Les secours viennent à votre position.';
     renderBcnBatt();
   }
   function renderBcnBatt() {
     const d = powerV?.devices.find((x) => x.id === 'beacon');
-    if (d) $('bcn-batt').textContent = `Battery ${Math.round(d.level * 100)}%` + (d.in_use ? ` · ${Math.floor(d.emptyInMin / 60)} h ${d.emptyInMin % 60} min of transmitting left` : '');
+    if (d) $('bcn-batt').textContent = `Batterie ${Math.round(d.level * 100)} %` + (d.in_use ? ` · encore ${Math.floor(d.emptyInMin / 60)} h ${d.emptyInMin % 60} min d’émission` : '');
   }
   $('bcn-test').onclick = async () => {
-    $('bcn-win').textContent = 'TEST…'; $('bcn-state').textContent = 'Self-test running…';
+    $('bcn-win').textContent = 'TEST…'; $('bcn-state').textContent = 'Autotest en cours…';
     try {
       const r = await api('/beacon/test', { method: 'POST', body: {} });
       await new Promise((ok) => setTimeout(ok, 1500));
-      $('bcn-win').textContent = 'PASS';
-      $('bcn-state').textContent = `Self-test passed · ${r.satellites} satellites`;
-      $('bcn-info').textContent = r.position ? `GPS fix ${r.position.lat.toFixed(4)}, ${r.position.lon.toFixed(4)}. Battery ${Math.round(r.level * 100)}%. Nothing was sent.` : 'No GPS fix yet; go outside under open sky. Nothing was sent.';
-    } catch (err) { $('bcn-win').textContent = 'FAIL'; $('bcn-state').textContent = err.message; }
+      $('bcn-win').textContent = 'OK';
+      $('bcn-state').textContent = `Autotest réussi · ${r.satellites} satellites`;
+      $('bcn-info').textContent = r.position ? `Position GPS ${r.position.lat.toFixed(4)}, ${r.position.lon.toFixed(4)}. Batterie ${Math.round(r.level * 100)} %. Rien n’a été envoyé.` : 'Pas encore de position GPS ; sortez à ciel ouvert. Rien n’a été envoyé.';
+    } catch (err) { $('bcn-win').textContent = 'ÉCHEC'; $('bcn-state').textContent = err.message; }
   };
   $('bcn-cover-btn').onclick = () => bcnView('armed');
   $('bcn-cancel').onclick = () => bcnView('ready');
@@ -1209,7 +1209,7 @@
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => $('bcn-hold').addEventListener(ev, () => { if (bcn.hold) holdEnd(); }));
   $('bcn-off').onclick = async () => {
-    if (!confirm('Switch the beacon off? Only do this if it was a false alarm or you are safe.')) return;
+    if (!confirm('Éteindre la balise ? Seulement si c’était une fausse alerte ou si vous êtes en sécurité.')) return;
     try { await api('/beacon', { method: 'POST', body: { on: false } }); bcnView('ready'); } catch (err) { toast(err.message); }
   };
   function bcnFollowPower() {
@@ -1226,7 +1226,7 @@
     try { rmtSt = await api('/remote'); } catch { rmtSt = null; }
     renderRemote();
   }
-  const ROVER_WORD = { idle: 'Parked', en_route: 'Driving', arrived: 'Arrived', patrol: 'Patrolling' };
+  const ROVER_WORD = { idle: 'Garé', en_route: 'En route', arrived: 'Arrivé', patrol: 'En patrouille' };
   function renderRemote() {
     if ($('rmt').hidden) return;
     const st = rmtSt;
@@ -1235,19 +1235,19 @@
     const link = st && st.inRange && level > 0;
     const driving = st?.rover?.status === 'en_route';
     $('rmt').className = 'radio-sheet rmt-sheet' + (link ? ' link' : '') + (link && driving ? ' busy' : '');
-    if (level <= 0) { $('rmt-l1').textContent = 'NO POWER'; $('rmt-l2').textContent = ''; $('rmt-state').textContent = 'Remote battery empty. Charge it from the power bank.'; }
-    else if (!st) { $('rmt-l1').textContent = 'QrX16'; $('rmt-l2').textContent = 'NO LINK'; $('rmt-state').textContent = 'Cannot reach the server.'; }
+    if (level <= 0) { $('rmt-l1').textContent = 'PLUS DE BATTERIE'; $('rmt-l2').textContent = ''; $('rmt-state').textContent = 'Télécommande vide. Rechargez-la sur la batterie externe.'; }
+    else if (!st) { $('rmt-l1').textContent = 'QrX16'; $('rmt-l2').textContent = 'PAS DE LIAISON'; $('rmt-state').textContent = 'Le serveur est injoignable.'; }
     else {
       const dist = st.distM == null ? '?' : fmtDist(st.distM);
-      $('rmt-l1').textContent = st.inRange ? dist : 'NO LINK';
-      $('rmt-l2').textContent = `BAT ${Math.round((st.rover?.battery ?? 0) * 100)}% · ${(ROVER_WORD[st.rover?.status] || '').toUpperCase()}`;
-      $('rmt-state').textContent = st.locked ? `Locked: QrX16 is on a ${st.locked}.`
-        : !st.inRange ? `Out of range: QrX16 is ${dist} away (remote reaches 5 km).`
-        : `QrX16 ${(ROVER_WORD[st.rover?.status] || 'ready').toLowerCase()}, ${dist} from you.`;
+      $('rmt-l1').textContent = st.inRange ? dist : 'PAS DE LIAISON';
+      $('rmt-l2').textContent = `BAT ${Math.round((st.rover?.battery ?? 0) * 100)} % · ${(ROVER_WORD[st.rover?.status] || '').toUpperCase()}`;
+      $('rmt-state').textContent = st.locked ? `Verrouillée : QrX16 est en mission (${st.locked === 'rescue' ? 'secours' : st.locked === 'delivery' ? 'livraison' : st.locked}).`
+        : !st.inRange ? `Hors de portée : QrX16 est à ${dist} (la télécommande porte à 5 km).`
+        : `QrX16 ${(ROVER_WORD[st.rover?.status] || 'prêt').toLowerCase()}, à ${dist} de vous.`;
     }
     const off = !link || !!st?.locked;
     document.querySelectorAll('[data-rmt]').forEach((b) => { b.disabled = off || (b.dataset.rmt === 'stop' && !driving); });
-    $('rmt-batt').textContent = `Remote battery ${Math.round(level * 100)}%`;
+    $('rmt-batt').textContent = `Batterie de la télécommande ${Math.round(level * 100)} %`;
   }
   function hornSound() {
     try {
@@ -1261,10 +1261,10 @@
     vibrate(40);
     try {
       rmtSt = await api('/remote', { method: 'POST', body: { cmd } });
-      if (cmd === 'horn') { hornSound(); $('rmt-info').textContent = 'Horn and lights on QrX16. Look and listen for it.'; }
-      if (cmd === 'come') $('rmt-info').textContent = 'QrX16 is driving to your position. Stay where you are.';
-      if (cmd === 'camp') $('rmt-info').textContent = 'QrX16 is driving back to base camp.';
-      if (cmd === 'stop') $('rmt-info').textContent = 'QrX16 stopped where it is.';
+      if (cmd === 'horn') { hornSound(); $('rmt-info').textContent = 'Klaxon et phares sur QrX16. Regardez et écoutez.'; }
+      if (cmd === 'come') $('rmt-info').textContent = 'QrX16 roule vers vous. Restez où vous êtes.';
+      if (cmd === 'camp') $('rmt-info').textContent = 'QrX16 rentre au camp de base.';
+      if (cmd === 'stop') $('rmt-info').textContent = 'QrX16 s’est arrêté sur place.';
     } catch (err) { toast(err.message); }
     renderRemote();
   });
@@ -1276,11 +1276,11 @@
   function openStrap() { $('hrs').hidden = false; renderStrap(); }
   $('hrs-close').onclick = () => { $('hrs').hidden = true; };
   function hrsZone(b) {
-    if (b >= 165) return ['Too high: stop, sit in the shade and drink.', 'high'];
-    if (b >= 140) return ['Hard effort. Slow down in this heat.', 'high'];
-    if (b >= 100) return ['Walking pace', ''];
-    if (b < 45) return ['Very low. If you feel faint, call base.', 'high'];
-    return ['Resting', ''];
+    if (b >= 165) return ['Trop haut : arrêtez-vous, asseyez-vous à l’ombre et buvez.', 'high'];
+    if (b >= 140) return ['Gros effort. Ralentissez par cette chaleur.', 'high'];
+    if (b >= 100) return ['Allure de marche', ''];
+    if (b < 45) return ['Très bas. Si vous vous sentez faible, appelez la base.', 'high'];
+    return ['Au repos', ''];
   }
   function strapBeat() {
     const real = heart.device && heart.bpm != null && Date.now() - heart.at < 15000;
@@ -1290,22 +1290,22 @@
       const target = (moving ? 112 : 72) + (missionCfg && OrbitMission.at(missionCfg)?.phase === 'day' ? 8 : 0);
       strap.bpm += (target - strap.bpm) * 0.15 + (Math.random() - 0.5) * 4;
       heart.bpm = Math.round(strap.bpm); heart.at = Date.now(); heart.simulated = true;
-      $('v-hr').textContent = heart.bpm; $('v-hr-u').textContent = 'bpm, simulated';
+      $('v-hr').textContent = heart.bpm; $('v-hr-u').textContent = 'bpm, simulé';
     }
     strap.hist.push(heart.bpm); if (strap.hist.length > 60) strap.hist.shift();
     renderStrap();
   }
   function renderStrap() {
     const d = powerV?.devices.find((x) => x.id === 'strap');
-    if (d) $('hrs-batt').textContent = `Strap battery ${Math.round(d.level * 100)}%` + (d.in_use && d.emptyInMin != null ? ` · ${Math.floor(d.emptyInMin / 60)} h ${d.emptyInMin % 60} min left` : '');
+    if (d) $('hrs-batt').textContent = `Batterie de la ceinture ${Math.round(d.level * 100)} %` + (d.in_use && d.emptyInMin != null ? ` · encore ${Math.floor(d.emptyInMin / 60)} h ${d.emptyInMin % 60} min` : '');
     if ($('hrs').hidden) return;
     const b = strap.on ? heart.bpm : null;
-    const [zone, cls] = b ? hrsZone(b) : ['Not worn', ''];
+    const [zone, cls] = b ? hrsZone(b) : ['Non portée', ''];
     $('hrs').className = 'radio-sheet hrs-sheet' + (strap.on ? ' on' : '') + (cls ? ' ' + cls : '');
     if (b) $('hrs').style.setProperty('--beat', (60 / b).toFixed(2) + 's');
     $('hrs-bpm').textContent = b ?? '--';
     $('hrs-zone').textContent = zone;
-    $('hrs-wear').textContent = strap.on ? 'Take it off' : 'Put it on';
+    $('hrs-wear').textContent = strap.on ? 'L’enlever' : 'La mettre';
     const h = strap.hist, lo = Math.min(...h, 60) - 5, hi = Math.max(...h, 130) + 5;
     $('hrs-line').setAttribute('points', h.map((v, i) => `${(i / 59) * 300},${70 - ((v - lo) / (hi - lo)) * 70}`).join(' '));
   }
@@ -1313,15 +1313,15 @@
     try { await api('/power/strap/use', { method: 'POST', body: { on } }); } catch (err) { toast(err.message); return; }
     strap.on = on; store.set('strap', on);
     clearInterval(strap.tick);
-    if (on) { strap.tick = setInterval(strapBeat, 1000); strapBeat(); setHeartUi('Strap on', true); $('hrs-info').textContent = heart.device ? 'Reading your pulse every second. Base station sees it live.' : 'Simulated pulse: no Bluetooth strap paired. Shown here only, not sent to base and not scored. Pair a real strap below.'; }
-    else { if (!heart.device) { heart.bpm = null; $('v-hr').textContent = '--'; } setHeartUi('No strap connected'); strap.hist = []; $('hrs-info').textContent = 'Strap off. Base station no longer sees your pulse.'; }
+    if (on) { strap.tick = setInterval(strapBeat, 1000); strapBeat(); setHeartUi('Ceinture portée', true); $('hrs-info').textContent = heart.device ? 'Lecture du pouls chaque seconde. La base le voit en direct.' : 'Pouls simulé : aucune ceinture Bluetooth appairée. Affiché ici seulement, ni envoyé à la base ni compté dans le score. Appairez une vraie ceinture ci-dessous.'; }
+    else { if (!heart.device) { heart.bpm = null; $('v-hr').textContent = '--'; } setHeartUi('Aucune ceinture connectée'); strap.hist = []; $('hrs-info').textContent = 'Ceinture enlevée. La base ne voit plus votre pouls.'; }
     renderStrap();
   }
   $('hrs-wear').onclick = () => strapOn(!strap.on);
   $('hrs-bt').onclick = () => connectHeart();
   function strapFollowPower() {
     const d = powerV?.devices.find((x) => x.id === 'strap');
-    if (strap.on && d && !d.in_use) { strapOn(false); toast(d.level <= 0 ? 'Heart-rate strap: battery empty.' : 'Heart-rate strap off.'); return; }
+    if (strap.on && d && !d.in_use) { strapOn(false); toast(d.level <= 0 ? 'Ceinture cardio : batterie vide.' : 'Ceinture cardio éteinte.'); return; }
     if (!strap.on && d?.in_use && d.level > 0) { strap.on = true; clearInterval(strap.tick); strap.tick = setInterval(strapBeat, 1000); }
     renderStrap();
   }
@@ -1335,12 +1335,12 @@
     if (!m || !$('mission')) return;
     $('mission').hidden = false;
     $('mission').className = 'mission ' + m.phase;
-    if ($('fuel-h')) $('fuel-h').textContent = `Water & food, day ${m.day} (since 06:00)${m.phase === 'night' ? ' · asleep, reminders paused' : ''}`;
+    if ($('fuel-h')) $('fuel-h').textContent = `Eau et nourriture, jour ${m.day} (depuis 06:00)${m.phase === 'night' ? ' · nuit, rappels en pause' : ''}`;
     document.querySelector('#mission .ms-sun-ic').style.display = m.phase === 'night' || m.phase === 'dusk' ? 'none' : '';
     document.querySelector('#mission .ms-moon-ic').style.display = m.phase === 'night' || m.phase === 'dusk' ? '' : 'none';
     $('ms-day').textContent = m.day;
     $('ms-clock').textContent = m.clock;
-    $('ms-sub').textContent = m.over ? 'Mission complete' : `${m.date} · ${m.daysLeft} day${m.daysLeft === 1 ? '' : 's'} to go`;
+    $('ms-sub').textContent = m.over ? 'Mission terminée' : `${m.date} · encore ${m.daysLeft} jour${m.daysLeft === 1 ? '' : 's'}`;
     $('ms-sun').textContent = m.sunNote;
     $('ms-bar').style.width = (m.day / m.of * 100).toFixed(1) + '%';
   }
@@ -1357,7 +1357,7 @@
   setInterval(renderStorm, 15000);
 
   // Which cable charges which device: the cable set is packed whenever a charged device is.
-  const DEV_CABLE = { phone: 'USB-C', satphone: 'USB-C', remote: 'USB-C', radio: 'radio cradle', headlamp: 'micro-USB', strap: 'clip charger', beacon: 'beacon dock' };
+  const DEV_CABLE = { phone: 'USB-C', satphone: 'USB-C', remote: 'USB-C', radio: 'socle radio', headlamp: 'micro-USB', strap: 'pince de charge', beacon: 'station de la balise' };
 
   // ── Pack ──────────────────────────────────────────────────────
   async function loadPack() {
@@ -1370,18 +1370,18 @@
     if (!p || p.trip.id !== tripId) return;
     $('trip-name').textContent = p.trip.name;
     const done = p.gear.filter((g) => g.checked).length;
-    $('pack-progress').textContent = `${done} / ${p.gear.length} packed`;
+    $('pack-progress').textContent = `${done} / ${p.gear.length} dans le sac`;
     packP = p;
     renderCats();
     // One line instead of a list: the boxes and battery icons above already show which ones.
     const nPack = p.blockers.filter((b) => / not packed$/.test(b)).length, nCharge = p.blockers.filter((b) => /battery/.test(b)).length;
     const nOther = p.blockers.length - nPack - nCharge;
-    const parts = [nPack && `${nPack} item${nPack > 1 ? 's' : ''} to pack`, nCharge && `${nCharge} device${nCharge > 1 ? 's' : ''} to charge`, nOther && p.blockers.filter((b) => !/ not packed$|battery/.test(b)).join(' · ')].filter(Boolean);
+    const parts = [nPack && `${nPack} objet${nPack > 1 ? 's' : ''} à mettre dans le sac`, nCharge && `${nCharge} appareil${nCharge > 1 ? 's' : ''} à charger`, nOther && p.blockers.filter((b) => !/ not packed$|battery/.test(b)).join(' · ')].filter(Boolean);
     $('blockers').innerHTML = parts.length ? `<li>${esc(parts.join(' · '))}</li>` : '';
     const btn = $('depart-btn');
     onTrail = !!p.trip.departed_at; void keepAwake(onTrail);
-    if (p.trip.departed_at) { btn.disabled = true; btn.innerHTML = '<svg class="ic"><use href="#i-boot"/></svg>On the trail'; }
-    else { btn.disabled = !p.departureUnlocked; btn.innerHTML = p.departureUnlocked ? 'Leave camp' : `<svg class="ic"><use href="#i-lock"/></svg>Locked · ${p.blockers.length} to fix`; }
+    if (p.trip.departed_at) { btn.disabled = true; btn.innerHTML = '<svg class="ic"><use href="#i-boot"/></svg>En sortie'; }
+    else { btn.disabled = !p.departureUnlocked; btn.innerHTML = p.departureUnlocked ? 'Quitter le camp' : `<svg class="ic"><use href="#i-lock"/></svg>Bloqué · ${p.blockers.length} à régler`; }
   }
   // ── One Pack tab, by category: each thing once, with its packed box, amount or battery ──
   const GEAR_ICON = {
@@ -1394,17 +1394,17 @@
   const DEV_GEAR = { radio: 'ORBIT-RADIO', satphone: 'ORBIT-SATPHONE', beacon: 'ORBIT-BEACON', headlamp: 'ORBIT-HEADLAMP', remote: 'ORBIT-QRX16-REMOTE', bank: 'ORBIT-POWERBANK' };
   const SUP_GEAR = { water_pack: 'ORBIT-WATER', food_pack: 'ORBIT-FOOD', salts: 'ORBIT-SALTS', first_aid: 'ORBIT-FIRSTAID' };
   const CATS = [
-    { id: 'elec', title: 'Electronics', note: 'Charge them from the power bank', devices: true, gear: ['ORBIT-CABLES'] },
-    { id: 'food', title: 'Food & water', sup: ['water_pack', 'water_camp', 'food_pack', 'food_camp'] },
-    { id: 'med', title: 'Medical', sup: ['first_aid', 'salts', 'purif_tabs'], gear: ['ORBIT-SNAKEKIT'] },
-    { id: 'fire', title: 'Fire & cooking', sup: ['gas_hours', 'fire_starters', 'wood_dry'] },
-    { id: 'other', title: 'Other gear', gear: ['ORBIT-SUN', 'ORBIT-QRX16-TOOLS', 'ORBIT-BIVOUAC'] },
+    { id: 'elec', title: 'Électronique', note: 'À charger sur la batterie externe', devices: true, gear: ['ORBIT-CABLES'] },
+    { id: 'food', title: 'Eau et vivres', sup: ['water_pack', 'water_camp', 'food_pack', 'food_camp'] },
+    { id: 'med', title: 'Santé', sup: ['first_aid', 'salts', 'purif_tabs'], gear: ['ORBIT-SNAKEKIT'] },
+    { id: 'fire', title: 'Feu et cuisine', sup: ['gas_hours', 'fire_starters', 'wood_dry'] },
+    { id: 'other', title: 'Autre matériel', gear: ['ORBIT-SUN', 'ORBIT-QRX16-TOOLS', 'ORBIT-BIVOUAC'] },
   ];
   const gearBy = (code) => packP?.gear.find((g) => g.qr_code === code);
   // The packed box: tap it (or scan the tag) once the item is in the bag.
   const packBox = (g) => !g ? '<span class="pk-none"></span>'
-    : `<button class="pk ${g.checked ? 'on' : ''}" data-pack="${esc(g.qr_code)}" ${g.checked ? 'disabled' : ''} aria-label="${g.checked ? 'Packed' : 'Mark packed'}: ${esc(g.name)}">${g.checked ? '<svg viewBox="0 0 24 24"><use href="#i-check"/></svg>' : ''}</button>`;
-  const tag = (g) => g?.critical && !g.checked ? '<span class="crit">CRITICAL</span>' : '';
+    : `<button class="pk ${g.checked ? 'on' : ''}" data-pack="${esc(g.qr_code)}" ${g.checked ? 'disabled' : ''} aria-label="${g.checked ? 'Dans le sac' : 'Marquer dans le sac'}: ${esc(g.name)}">${g.checked ? '<svg viewBox="0 0 24 24"><use href="#i-check"/></svg>' : ''}</button>`;
+  const tag = (g) => g?.critical && !g.checked ? '<span class="crit">INDISPENSABLE</span>' : '';
   const todo = (g) => (g?.critical && !g.checked ? 'todo' : '');
   function renderCats() {
     if (!$('cats')) return;
@@ -1412,28 +1412,28 @@
     const html = CATS.map((c) => {
       const rows = [];
       if (c.devices && powerV) {
-        for (const d of [{ ...powerV.bank, id: 'bank', name: 'Power bank', bankRow: true }, ...powerV.devices]) {
+        for (const d of [{ ...powerV.bank, id: 'bank', name: 'Batterie externe', bankRow: true }, ...powerV.devices]) {
           const g = gearBy(DEV_GEAR[d.id]); if (g) used.add(g.qr_code);
           if (d.bankRow) { rows.push(`<li class="row bankrow">${packBox(g)}<div class="grow">${bankHtml(powerV.bank, powerV.speed)}</div></li>`); continue; }
           const p = Math.round(d.level * 100);
           const low = g && packP && d.level < packP.minBattery;
-          const st = d.in_use ? `On · −${d.usePctPerMin.toFixed(1)}% per min · ${d.emptyInMin} min left` : d.active ? `Charging · +${d.pctPerMin.toFixed(1)}% per min · full in ~${d.fullInMin} min`
-            : d.level >= 1 ? 'Full' : d.charging && powerV.bank.level <= 0 ? 'Power bank empty'
-            : low ? `Needs ${Math.round(packP.minBattery * 100)}% for this trip` : 'Not charging';
+          const st = d.in_use ? `Allumé · −${d.usePctPerMin.toFixed(1)} % par min · encore ${d.emptyInMin} min` : d.active ? `En charge · +${d.pctPerMin.toFixed(1)} % par min · plein dans ~${d.fullInMin} min`
+            : d.level >= 1 ? 'Plein' : d.charging && powerV.bank.level <= 0 ? 'Batterie externe vide'
+            : low ? `Il faut ${Math.round(packP.minBattery * 100)} % pour cette sortie` : 'Pas en charge';
           rows.push(`<li class="row ${d.active ? 'on' : ''} ${low ? 'warn' : ''} ${todo(g)}">${packBox(g)}${devSvg(d.id)}
-            <div class="dv"><span class="n">${esc(d.name)}${tag(g)}</span><span class="st">${st}${DEV_CABLE[d.id] ? ` · cable: ${DEV_CABLE[d.id]}` : ''}</span>${d.id === 'radio' ? `<button class="listen" data-listen>${d.in_use ? 'Playing · open' : 'Listen'}</button>` : ''}${d.id === 'beacon' ? `<button class="listen" data-bcn>${d.in_use ? 'Transmitting · open' : 'Test or activate'}</button>` : ''}${d.id === 'satphone' ? `<button class="listen" data-sat>${d.in_use ? 'On a call · open' : 'Call or message'}</button>` : ''}${d.id === 'strap' ? `<button class="listen" data-hrs>${d.in_use ? 'Worn · open' : 'Wear it'}</button>` : ''}${d.id === 'remote' ? `<button class="listen" data-rmt-open>Drive QrX16</button>` : ''}${d.id === 'headlamp' ? `<button class="listen" data-lamp>${d.in_use ? 'On · open' : 'Turn on'}</button>` : ''}</div>
+            <div class="dv"><span class="n">${esc(d.name)}${tag(g)}</span><span class="st">${st}${DEV_CABLE[d.id] ? ` · câble : ${DEV_CABLE[d.id]}` : ''}</span>${d.id === 'radio' ? `<button class="listen" data-listen>${d.in_use ? 'En écoute · ouvrir' : 'Écouter'}</button>` : ''}${d.id === 'beacon' ? `<button class="listen" data-bcn>${d.in_use ? 'Émission · ouvrir' : 'Tester ou déclencher'}</button>` : ''}${d.id === 'satphone' ? `<button class="listen" data-sat>${d.in_use ? 'En appel · ouvrir' : 'Appeler ou écrire'}</button>` : ''}${d.id === 'strap' ? `<button class="listen" data-hrs>${d.in_use ? 'Portée · ouvrir' : 'La porter'}</button>` : ''}${d.id === 'remote' ? `<button class="listen" data-rmt-open>Piloter QrX16</button>` : ''}${d.id === 'headlamp' ? `<button class="listen" data-lamp>${d.in_use ? 'Allumée · ouvrir' : 'Allumer'}</button>` : ''}</div>
             <div class="bl">${battSvg(d.level, d.active)}<b class="mono">${p}%</b></div>
-            <button class="chip" data-dev="${d.id}" data-on="${d.charging ? 0 : 1}" ${d.level >= 1 && !d.charging ? 'disabled' : ''}>${d.charging ? 'Stop' : 'Charge'}</button></li>`);
+            <button class="chip" data-dev="${d.id}" data-on="${d.charging ? 0 : 1}" ${d.level >= 1 && !d.charging ? 'disabled' : ''}>${d.charging ? 'Arrêter' : 'Charger'}</button></li>`);
         }
       }
       for (const k of c.sup || []) {
         const it = supRows.find((x) => x.key === k); if (!it) continue;
         const g = gearBy(SUP_GEAR[k]); if (g) used.add(g.qr_code);
         rows.push(`<li class="row ${it.qty <= 0 ? 'zero' : ''} ${todo(g)}">${packBox(g)}${supSvg(k)}
-          <div class="dv"><span class="n">${esc(it.name)}${tag(g)}</span>${g ? `<span class="st">Take: ${esc(g.qty)}</span>` : ''}</div>
-          <div class="stp"><button class="chip" data-sup="${k}" data-d="-1" aria-label="Less ${esc(it.name)}">−</button>
+          <div class="dv"><span class="n">${esc(it.name)}${tag(g)}</span>${g ? `<span class="st">À prendre : ${esc(g.qty)}</span>` : ''}</div>
+          <div class="stp"><button class="chip" data-sup="${k}" data-d="-1" aria-label="Moins : ${esc(it.name)}">−</button>
           <b class="q mono">${fmtQty(it.qty, it.unit)}<small>${esc(it.unit)}</small></b>
-          <button class="chip" data-sup="${k}" data-d="1" aria-label="More ${esc(it.name)}">+</button></div></li>`);
+          <button class="chip" data-sup="${k}" data-d="1" aria-label="Plus : ${esc(it.name)}">+</button></div></li>`);
       }
       for (const code of c.gear || []) {
         const g = gearBy(code); if (!g) continue; used.add(code);
@@ -1467,12 +1467,12 @@
     try {
       const r = await api('/packlist/scan', { method: 'POST', body: { tripId, code: code.trim().toUpperCase() } });
       vibrate(60);
-      toast(`${r.item.name}: packed.`);
+      toast(`${r.item.name} : dans le sac.`);
       renderPack(r);
       void loadVerdict();
       return true;
     } catch (err) {
-      toast(err.status === 404 ? `Unknown code: ${code}` : err.message);
+      toast(err.status === 404 ? `Code inconnu : ${code}` : err.message);
       return false;
     }
   }
@@ -1485,7 +1485,7 @@
     try {
       await api(`/trips/${tripId}/depart`, { method: 'POST' });
       say('depart');
-      toast('Departure logged. Base station is following you.');
+      toast('Départ enregistré. La base vous suit.');
       await loadPack();
     } catch (err) { toast(err.data?.blockers?.[0] || err.message); }
   };
@@ -1494,10 +1494,10 @@
   let scanStream = null, scanRaf = 0, lastCode = '', lastCodeAt = 0;
   const scanCanvas = document.createElement('canvas');
   async function startScan() {
-    if (typeof jsQR === 'undefined') { toast('Scanner unavailable offline — type the code below'); return; }
+    if (typeof jsQR === 'undefined') { toast('Scanner indisponible hors ligne : tapez le code ci-dessous'); return; }
     try {
       scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    } catch { toast('Camera not available — type the code below'); return; }
+    } catch { toast('Caméra indisponible : tapez le code ci-dessous'); return; }
     $('scanner').hidden = false;
     const video = $('scan-video');
     video.srcObject = scanStream;
@@ -1533,8 +1533,8 @@
     const tasks = await api('/tasks');
     $('task-list').innerHTML = tasks.map((t) => `
       <li class="${t.overdue ? 'overdue' : ''}">
-        <span class="t">${esc(t.title)}<small>${t.overdue ? 'Due now' : 'Next: ' + new Date(t.due_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span>
-        <button class="btn" data-done="${t.id}">${t.overdue ? 'Done' : 'Log'}</button>
+        <span class="t">${esc(t.title)}<small>${t.overdue ? 'À faire maintenant' : 'Prochaine : ' + new Date(t.due_at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span>
+        <button class="btn" data-done="${t.id}">${t.overdue ? 'Fait' : 'Noter'}</button>
       </li>`).join('');
   }
   $('task-list').addEventListener('click', async (e) => {
@@ -1542,7 +1542,7 @@
     if (!id) return;
     await api(`/tasks/${id}/done`, { method: 'POST' });
     vibrate(40);
-    toast('Logged. Base station can see it.');
+    toast('Noté. La base le voit.');
     void loadTasks();
   });
 
@@ -1576,23 +1576,23 @@
   const fmtDist = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
   const RESCUE_VIEW = {
     dispatched: {
-      cls: 'coming', step: 'Rescue · step 1 of 3', title: 'QrX16 is coming', label: 'away from you',
-      steps: ['Stay where you are, in the shade.', 'Sip water slowly.', 'Keep the phone on you. Base station sees you.'],
-      action: null, secondary: "I'm OK, cancel the rescue",
+      cls: 'coming', step: 'Secours · étape 1 sur 3', title: 'QrX16 arrive', label: 'de vous',
+      steps: ['Restez où vous êtes, à l’ombre.', 'Buvez lentement, par petites gorgées.', 'Gardez le téléphone sur vous. La base vous voit.'],
+      action: null, secondary: 'Ça va, annuler les secours',
     },
     on_scene: {
-      cls: 'here', step: 'Rescue · step 2 of 3', title: 'QrX16 is here', label: 'rover is with you',
-      steps: ['Climb into the rover and sit down.', 'Leave the heavy pack in the cargo bay.', 'Tap below when you are in.'],
-      action: 'Take me to camp', secondary: null,
+      cls: 'here', step: 'Secours · étape 2 sur 3', title: 'QrX16 est là', label: 'le rover est avec vous',
+      steps: ['Montez dans le rover et asseyez-vous.', 'Laissez le sac lourd dans la soute.', 'Touchez le bouton une fois à bord.'],
+      action: 'Ramène-moi au camp', secondary: null,
     },
     returning: {
-      cls: 'returning', step: 'Rescue · step 3 of 3', title: 'Driving to camp', label: 'to base camp',
-      steps: ['Stay seated. QrX16 drives itself.', 'Drink, and take a rehydration sachet.', 'Base station follows you live.'],
+      cls: 'returning', step: 'Secours · étape 3 sur 3', title: 'Retour au camp', label: 'jusqu’au camp',
+      steps: ['Restez assis. QrX16 conduit tout seul.', 'Buvez, et prenez un sachet de réhydratation.', 'La base vous suit en direct.'],
       action: null, secondary: null,
     },
     safe: {
-      cls: 'safe', step: 'Rescue · done', title: 'Safe at camp', label: 'you are home',
-      steps: ['Lie down in the shade for at least an hour.', 'Drink 1 litre over the next hour, with salts.', 'No trip today. Base station will close the incident.'],
+      cls: 'safe', step: 'Secours · terminé', title: 'En sécurité au camp', label: 'vous êtes rentré',
+      steps: ['Allongez-vous à l’ombre au moins une heure.', 'Buvez 1 litre dans l’heure, avec des sels.', 'Pas de sortie aujourd’hui. La base fermera l’incident.'],
       action: 'OK', secondary: null,
     },
   };
@@ -1628,14 +1628,14 @@
     if (phase === 'on_scene') { vibrate([300, 100, 300]); say('onScene'); }
     if (phase === 'returning') say('returning');
     if (phase === 'safe') { vibrate(200); say('safe'); }
-    if (phase === 'normal' && RESCUE_VIEW[was]) toast('Incident closed by base station.');
+    if (phase === 'normal' && RESCUE_VIEW[was]) toast('Incident fermé par la base.');
     renderRescue();
   }
   $('rescue-action').onclick = async () => {
     if (rescuePhase === 'safe') { renderRescue.dismissed = true; renderRescue(); return; }
     $('rescue-action').disabled = true;
     try { await api('/rescue/board', { method: 'POST' }); }
-    catch (err) { toast('Could not reach base: ' + err.message); }
+    catch (err) { toast('Base injoignable : ' + err.message); }
     finally { $('rescue-action').disabled = false; }
   };
   $('rescue-secondary').onclick = () => answerOk('tap');
@@ -1658,19 +1658,19 @@
     socket.on('explorer:ok', hidePrompt);
     socket.on('dispatch', (d) => {
       if (d.unit === 'QrX16') { setRescuePhase('dispatched'); say('coming'); }
-      else { showBanner('Helicopter is coming to the landing zone.', true, 30000); say('Helicopter is coming to the landing zone.'); }
+      else { showBanner('L’hélicoptère arrive à la zone d’atterrissage.', true, 30000); say('L’hélicoptère arrive à la zone d’atterrissage.'); }
     });
-    socket.on('power:update', (v) => { renderPower(v); verdictSoon(); refreshPackSoon(); (v.full || []).forEach((n) => toast(`${n} is fully charged.`)); (v.empty || []).forEach((n) => toast(`${n}: battery empty.`)); });
+    socket.on('power:update', (v) => { renderPower(v); verdictSoon(); refreshPackSoon(); (v.full || []).forEach((n) => toast(`${n} : chargé à fond.`)); (v.empty || []).forEach((n) => toast(`${n} : batterie vide.`)); });
     socket.on('sat:message', (m) => {
-      if (m.sender === 'hq') { vibrate([120, 80, 120]); showBanner(`Base Station: ${m.text}`, false, 15000); say(m.text); }
+      if (m.sender === 'hq') { vibrate([120, 80, 120]); showBanner(`La base : ${m.text}`, false, 15000); say(m.text); }
       if (!$('sat').hidden && m.sender !== 'explorer') addSatMsg(m);
     });
     socket.on('delivery:update', (d) => { delivery = d; verdictSoon(); renderInbound(); renderBots(); rmtFollow(); });
-    socket.on('remote:update', (e) => { if (e.event === 'horn') { bots.hornAt = Date.now(); renderBots(); } rmtFollow(); if (e.event === 'arrived') { vibrate([200, 100, 200]); toast('QrX16 is here.'); } });
+    socket.on('remote:update', (e) => { if (e.event === 'horn') { bots.hornAt = Date.now(); renderBots(); } rmtFollow(); if (e.event === 'arrived') { vibrate([200, 100, 200]); toast('QrX16 est là.'); } });
     socket.on('robot:position', (r) => { updateRobot(r); if (r.id === 'QrX16') { Object.assign(rover, r); rmtFollow(); if (RESCUE_VIEW[rescuePhase]) renderRescue(); } });
     socket.on('alert:raised', (a) => {
       if (a.kind === 'snake' || a.kind === 'scorpion') { bots.sighting = a; renderBots(); }
-      if (a.kind === 'snake') { vibrate([100, 50, 100, 50, 100]); showBanner('CH2019 detected a snake near camp. Watch your step.', true); say('snake'); }
+      if (a.kind === 'snake') { vibrate([100, 50, 100, 50, 100]); showBanner('CH2019 a repéré un serpent près du camp. Regardez où vous marchez.', true); say('snake'); }
     });
     socket.on('packlist:update', (p) => { renderPack(p); verdictSoon(); });
     socket.on('task:done', () => { if (!$('tab-tasks').hidden) void loadTasks(); });
@@ -1685,8 +1685,8 @@
     enableGps();
     void enableBattery();
     $('sensor-note').textContent = hasMotion
-      ? 'Motion sensor active.'
-      : 'No motion sensor here (desktop?). Use a phone for movement tracking.';
+      ? 'Capteur de mouvement actif.'
+      : 'Pas de capteur de mouvement ici (ordinateur ?). Utilisez un téléphone pour le suivi des mouvements.';
     $('start').hidden = true;
     $('app').hidden = false;
     map?.invalidateSize();
@@ -1701,15 +1701,15 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     // Remember the last config so the app still opens with no signal.
     cfg = await api('/config').then((c) => { store.set('cfg', c); return c; }).catch(() => store.get('cfg', null));
-    if (!cfg) throw new Error('no connection yet. Open ORBIT once with signal.');
+    if (!cfg) throw new Error('pas encore de connexion. Ouvrez ORBIT une première fois avec du réseau.');
     initMap();
     connect(); // Socket.IO buffers readings and reconnects by itself when signal returns
     api('/robots').then((rs) => { const r = rs.find((x) => x.id === 'QrX16'); if (r) Object.assign(rover, r); rs.forEach(updateRobot); }).catch(() => {});
     api('/supplies/delivery').then((d) => { delivery = d; renderInbound(); }).catch(() => {});
     const results = await Promise.allSettled([loadPack(), loadWeather(), loadTasks(), loadSupplies(), loadPower(), loadMission(), api('/storm').then((x) => { storm = x; renderStorm(); })]);
-    if (results.some((r) => r.status === 'rejected')) toast('No signal. Showing what ORBIT has; it will sync when back in range.');
+    if (results.some((r) => r.status === 'rejected')) toast('Pas de réseau. ORBIT affiche ce qu’il a et se synchronisera au retour du signal.');
     await loadVerdict().catch(() => {});
     setInterval(() => { loadWeather().catch(() => {}); loadVerdict().catch(() => {}); }, 60000);
   }
-  boot().catch((err) => toast('Cannot reach ORBIT: ' + err.message));
+  boot().catch((err) => toast('ORBIT injoignable : ' + err.message));
 })();

@@ -1,4 +1,5 @@
 import { q } from './db.js';
+import { generatePackList } from './packlist.js';
 
 /**
  * Supplies: what Stéphane carries (pack) and what is stored at base camp, plus the
@@ -16,17 +17,17 @@ export interface Scenario { key: string; severity: 'info' | 'warning' | 'alarm';
 
 // Starting stock: enough for the first 15 days, until the first resupply drop (drops every 15 days). Editable from the phone and the base station.
 export const SEED: Omit<Supply, 'sort'>[] = [
-  { key: 'water_pack', name: 'Water in the pack', location: 'pack', qty: 3, unit: 'L' },
-  { key: 'water_camp', name: 'Water at camp (tank)', location: 'camp', qty: 100, unit: 'L' },
-  { key: 'food_pack', name: 'Food in the pack', location: 'pack', qty: 2500, unit: 'kcal' },
-  { key: 'food_camp', name: 'Food at camp', location: 'camp', qty: 40000, unit: 'kcal' },
-  { key: 'gas_hours', name: 'Stove gas', location: 'pack', qty: 16, unit: 'h of burn' },
-  { key: 'wood_dry', name: 'Dry firewood', location: 'camp', qty: 10, unit: 'bundles' },
-  { key: 'fire_starters', name: 'Matches / lighter strikes', location: 'pack', qty: 30, unit: 'pcs' },
-  { key: 'purif_tabs', name: 'Water purification tablets', location: 'pack', qty: 40, unit: 'tabs' },
-  { key: 'salts', name: 'Rehydration salts', location: 'pack', qty: 30, unit: 'sachets' },
-  { key: 'power_bank', name: 'Power bank', location: 'pack', qty: 80, unit: '%' },
-  { key: 'first_aid', name: 'First-aid kit items', location: 'pack', qty: 12, unit: 'items' },
+  { key: 'water_pack', name: 'Eau dans le sac', location: 'pack', qty: 3, unit: 'L' },
+  { key: 'water_camp', name: 'Eau au camp (citerne)', location: 'camp', qty: 100, unit: 'L' },
+  { key: 'food_pack', name: 'Vivres dans le sac', location: 'pack', qty: 2500, unit: 'kcal' },
+  { key: 'food_camp', name: 'Vivres au camp', location: 'camp', qty: 40000, unit: 'kcal' },
+  { key: 'gas_hours', name: 'Gaz du réchaud', location: 'pack', qty: 16, unit: 'h de feu' },
+  { key: 'wood_dry', name: 'Bois sec', location: 'camp', qty: 10, unit: 'fagots' },
+  { key: 'fire_starters', name: 'Allumettes / briquet', location: 'pack', qty: 30, unit: 'pcs' },
+  { key: 'purif_tabs', name: 'Pastilles de purification', location: 'pack', qty: 40, unit: 'pastilles' },
+  { key: 'salts', name: 'Sels de réhydratation', location: 'pack', qty: 30, unit: 'sachets' },
+  { key: 'power_bank', name: 'Batterie externe', location: 'pack', qty: 80, unit: '%' },
+  { key: 'first_aid', name: 'Trousse de secours (articles)', location: 'pack', qty: 12, unit: 'articles' },
 ];
 
 function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
@@ -87,43 +88,43 @@ export function computeScenarios(i: ScenarioInput): SupplyStatus {
   if (!atCamp && dCamp !== null && dCamp > 0.3) {
     const needMl = (dCamp * perKmMl + (dCamp / 4) * restMlH) * 1.3;
     if (s.water_pack * 1000 < needMl) {
-      add({ key: 'waterReturn', severity: 'alarm', title: 'Not enough water to walk back',
-        text: `Camp is ${dCamp.toFixed(1)} km away. Getting there in this heat takes about ${(needMl / 1000).toFixed(1)} L; you carry ${s.water_pack.toFixed(1)} L.`,
-        action: nearestSource && nearestSource.km < dCamp ? `Head for ${nearestSource.name} (${nearestSource.km} km) or call the rover.` : 'Turn back now, walk in the cool hours, or call the rover.',
+      add({ key: 'waterReturn', severity: 'alarm', title: 'Pas assez d’eau pour rentrer',
+        text: `Le camp est à ${dCamp.toFixed(1)} km. Par cette chaleur il faut environ ${(needMl / 1000).toFixed(1)} L pour y arriver ; vous portez ${s.water_pack.toFixed(1)} L.`,
+        action: nearestSource && nearestSource.km < dCamp ? `Allez vers ${nearestSource.name} (${nearestSource.km} km) ou appelez le rover.` : 'Faites demi-tour maintenant, marchez aux heures fraîches, ou appelez le rover.',
         params: { km: +dCamp.toFixed(1), needL: +(needMl / 1000).toFixed(1), haveL: s.water_pack } });
     }
   }
   if (waterDays < 0.5 && (!nearestSource || nearestSource.km > 15)) {
-    add({ key: 'waterOut', severity: 'alarm', title: 'Running out of water, no source in reach',
-      text: `${waterL.toFixed(1)} L left in all, about ${Math.round(waterDays * 24)} h at today's needs. ${nearestSource ? `Nearest source ${nearestSource.km} km.` : 'No known working water source.'}`,
-      action: 'Base station: send water with the rover now. Stéphane: stay in the shade, move only at night.',
+    add({ key: 'waterOut', severity: 'alarm', title: 'Bientôt plus d’eau, aucun point d’eau à portée',
+      text: `${waterL.toFixed(1)} L en tout, environ ${Math.round(waterDays * 24)} h aux besoins du jour. ${nearestSource ? `Point d’eau le plus proche : ${nearestSource.km} km.` : 'Aucun point d’eau connu en service.'}`,
+      action: 'Base : envoyez de l’eau avec le rover maintenant. Stéphane : restez à l’ombre, ne bougez que la nuit.',
       params: { litres: +waterL.toFixed(1), hours: Math.round(waterDays * 24) } });
   } else if (waterDays < 2) {
-    add({ key: 'waterLowStock', severity: 'warning', title: 'Water stock low',
-      text: `${waterL.toFixed(1)} L left, about ${waterDays.toFixed(1)} days at today's heat.`,
-      action: nearestSource ? `Refill at ${nearestSource.name} (${nearestSource.km} km${nearestSource.treated ? '' : ', treat it'}) or ask for a resupply.` : 'Ask the base station for a resupply.',
+    add({ key: 'waterLowStock', severity: 'warning', title: 'Réserve d’eau basse',
+      text: `${waterL.toFixed(1)} L restants, environ ${waterDays.toFixed(1)} jours à la chaleur du jour.`,
+      action: nearestSource ? `Remplissez à ${nearestSource.name} (${nearestSource.km} km${nearestSource.treated ? '' : ', à traiter'}) ou demandez un ravitaillement.` : 'Demandez un ravitaillement à la base.',
       params: { litres: +waterL.toFixed(1), days: +waterDays.toFixed(1) } });
   }
   if (!atCamp && s.water_pack < 0.5 && s.water_camp > 0) {
-    add({ key: 'packDry', severity: 'warning', title: 'Pack water almost empty',
-      text: `${s.water_pack.toFixed(1)} L in the pack.`, action: 'Refill the pack before going further.', params: { litres: s.water_pack } });
+    add({ key: 'packDry', severity: 'warning', title: 'Presque plus d’eau dans le sac',
+      text: `${s.water_pack.toFixed(1)} L dans le sac.`, action: 'Remplissez le sac avant d’aller plus loin.', params: { litres: s.water_pack } });
   }
 
   // ── Food ──
   const foodKcal = s.food_pack + s.food_camp;
   const foodDays = foodKcal / Math.max(1, i.foodGoalKcal);
   if (foodDays < 1) {
-    add({ key: 'foodOut', severity: 'alarm', title: 'Food almost gone',
-      text: `${Math.round(foodKcal)} kcal left, less than a day.`, action: 'Base station: resupply now. Stéphane: ration to half, avoid long walks.',
+    add({ key: 'foodOut', severity: 'alarm', title: 'Presque plus de vivres',
+      text: `${Math.round(foodKcal)} kcal restantes, moins d’une journée.`, action: 'Base : ravitaillez maintenant. Stéphane : rations de moitié, évitez les longues marches.',
       params: { kcal: Math.round(foodKcal), days: +foodDays.toFixed(1) } });
   } else if (foodDays < 3) {
-    add({ key: 'foodLowStock', severity: 'warning', title: 'Food stock low',
-      text: `About ${foodDays.toFixed(1)} days of food left.`, action: 'Plan a resupply drop now; it takes time to reach him.',
+    add({ key: 'foodLowStock', severity: 'warning', title: 'Réserve de vivres basse',
+      text: `Environ ${foodDays.toFixed(1)} jours de vivres restants.`, action: 'Prévoyez un ravitaillement maintenant ; il faut du temps pour le rejoindre.',
       params: { kcal: Math.round(foodKcal), days: +foodDays.toFixed(1) } });
   }
   if (!atCamp && s.food_pack <= 0) {
-    add({ key: 'packNoFood', severity: 'info', title: 'No food in the pack',
-      text: 'Nothing to eat on the way.', action: 'Head back to camp, or carry a ration next time.', params: {} });
+    add({ key: 'packNoFood', severity: 'info', title: 'Pas de vivres dans le sac',
+      text: 'Rien à manger en route.', action: 'Rentrez au camp, ou prenez une ration la prochaine fois.', params: {} });
   }
 
   // ── Fire: cooking, boiling water, warmth at night ──
@@ -132,46 +133,46 @@ export function computeScenarios(i: ScenarioInput): SupplyStatus {
   const canMakeFire = gasOk || woodOk;
   if (!canMakeFire) {
     const why = [
-      !gasOk && 'stove gas is empty',
-      s.wood_dry <= 0 && 'no dry wood',
-      s.wood_dry > 0 && i.rainingNow && 'it is raining and the wood is getting wet',
-      s.fire_starters <= 0 && 'no matches or lighter left',
+      !gasOk && 'plus de gaz pour le réchaud',
+      s.wood_dry <= 0 && 'pas de bois sec',
+      s.wood_dry > 0 && i.rainingNow && 'il pleut et le bois se mouille',
+      s.fire_starters <= 0 && 'plus d’allumettes ni de briquet',
     ].filter(Boolean).join(', ');
     const cold = i.nightMinC < 8;
     add({ key: cold ? 'coldNoFire' : 'noFire', severity: cold ? 'alarm' : 'warning',
-      title: cold ? `No fire, and ${Math.round(i.nightMinC)} °C tonight` : 'No way to make fire',
-      text: `He cannot cook, boil water or keep warm: ${why}.`,
-      action: cold ? 'Base station: send gas or a heater with the rover before dark. Stéphane: shelter, dry clothes, sleeping bag.' : 'Send gas or dry wood with the next resupply.',
+      title: cold ? `Pas de feu, et ${Math.round(i.nightMinC)} °C cette nuit` : 'Impossible de faire du feu',
+      text: `Il ne peut ni cuisiner, ni faire bouillir l’eau, ni se réchauffer : ${why}.`,
+      action: cold ? 'Base : envoyez du gaz ou un chauffage avec le rover avant la nuit. Stéphane : abri, vêtements secs, sac de couchage.' : 'Envoyez du gaz ou du bois sec au prochain ravitaillement.',
       params: { nightMinC: Math.round(i.nightMinC) } });
   } else if (i.rainToday && s.wood_dry > 0 && !gasOk) {
-    add({ key: 'coverWood', severity: 'info', title: 'Rain expected, wood is your only fire',
-      text: 'Gas is empty; if the wood gets wet there is no fire.', action: 'Cover the firewood now, keep the matches dry.', params: {} });
+    add({ key: 'coverWood', severity: 'info', title: 'Pluie prévue, le bois est votre seul feu',
+      text: 'Plus de gaz ; si le bois se mouille, plus de feu.', action: 'Couvrez le bois maintenant, gardez les allumettes au sec.', params: {} });
   }
   if (s.fire_starters > 0 && s.fire_starters < 5) {
-    add({ key: 'fewStarters', severity: 'info', title: 'Few fire starters left',
-      text: `${s.fire_starters} matches or strikes left.`, action: 'Ask for a lighter in the next resupply.', params: { count: s.fire_starters } });
+    add({ key: 'fewStarters', severity: 'info', title: 'Peu d’allume-feu',
+      text: `Plus que ${s.fire_starters} allumettes ou étincelles.`, action: 'Demandez un briquet au prochain ravitaillement.', params: { count: s.fire_starters } });
   }
 
   // ── Making water safe ──
   if (nearestSource && !nearestSource.treated && s.purif_tabs <= 0 && !canMakeFire) {
-    add({ key: 'cantPurify', severity: 'warning', title: 'Cannot make source water safe',
-      text: `${nearestSource.name} needs treating, but there are no tablets and no fire to boil it.`,
-      action: 'Do not drink it raw unless it is that or nothing. Ask for tablets.', params: {} });
+    add({ key: 'cantPurify', severity: 'warning', title: 'Impossible de rendre l’eau potable',
+      text: `${nearestSource.name} doit être traitée, mais il n’y a ni pastilles ni feu pour la faire bouillir.`,
+      action: 'Ne la buvez pas telle quelle, sauf en dernier recours. Demandez des pastilles.', params: {} });
   }
 
   // ── Power: if the phone dies, ORBIT loses him ──
   if (i.phoneBattery !== null && i.phoneBattery < 0.3 && s.power_bank < 20) {
-    add({ key: 'power', severity: 'warning', title: 'Phone and power bank both low',
-      text: `Phone ${Math.round(i.phoneBattery * 100)} %, power bank ${Math.round(s.power_bank)} %.`,
-      action: 'Charge from the solar panel at camp; when the phone dies the base station stops seeing him.', params: {} });
+    add({ key: 'power', severity: 'warning', title: 'Téléphone et batterie externe faibles',
+      text: `Téléphone ${Math.round(i.phoneBattery * 100)} %, batterie externe ${Math.round(s.power_bank)} %.`,
+      action: 'Rechargez sur le panneau solaire du camp ; si le téléphone s’éteint, la base ne le voit plus.', params: {} });
   }
 
   // ── Health kit ──
   if (s.first_aid <= 0) {
-    add({ key: 'firstAid', severity: 'warning', title: 'First-aid kit empty', text: 'Nothing left to treat a wound or a burn.', action: 'Resupply the kit.', params: {} });
+    add({ key: 'firstAid', severity: 'warning', title: 'Trousse de secours vide', text: 'Plus rien pour soigner une plaie ou une brûlure.', action: 'Réapprovisionnez la trousse.', params: {} });
   }
   if (s.salts <= 0 && i.heatIndexC >= 35) {
-    add({ key: 'noSalts', severity: 'info', title: 'No rehydration salts', text: 'In this heat water alone is not enough.', action: 'Eat salty food with water; ask for salts.', params: {} });
+    add({ key: 'noSalts', severity: 'info', title: 'Plus de sels de réhydratation', text: 'Par cette chaleur, l’eau seule ne suffit pas.', action: 'Mangez salé avec de l’eau ; demandez des sels.', params: {} });
   }
 
   return {
@@ -191,10 +192,15 @@ export async function seedSupplies(camp: { lat: number; lon: number }) {
   const [{ count }] = await q<{ count: string }>('SELECT count(*) FROM water_sources');
   if (Number(count) === 0) {
     await q(`INSERT INTO water_sources (name, lat, lon, treated, status, note) VALUES
-      ('Spring in the dry river bed', $1, $2, false, 'unknown', 'Seasonal. Treat before drinking.'),
-      ('Resupply cache B', $3, $4, true, 'ok', 'Sealed jerrycans, 40 L.')`,
+      ('Source du lit de rivière', $1, $2, false, 'unknown', 'Saisonnière. À traiter avant de boire.'),
+      ('Cache de ravitaillement B', $3, $4, true, 'ok', 'Jerricans scellés, 40 L.')`,
       [camp.lat + 0.045, camp.lon - 0.02, camp.lat - 0.08, camp.lon + 0.06]);
   }
+  // Rows created before the French interface keep their old names: rename them in place.
+  for (const it of SEED) await q('UPDATE supplies SET name = $2, unit = $3 WHERE key = $1', [it.key, it.name, it.unit]);
+  await q(`UPDATE water_sources SET name = 'Source du lit de rivière', note = 'Saisonnière. À traiter avant de boire.' WHERE name = 'Spring in the dry river bed'`);
+  await q(`UPDATE water_sources SET name = 'Cache de ravitaillement B', note = 'Jerricans scellés, 40 L.' WHERE name = 'Resupply cache B'`);
+  for (const g of generatePackList(2, true, 35)) await q('UPDATE gear SET name = $2 WHERE qr_code = $1', [g.qrCode, g.name]);
 }
 
 export async function loadStock() {

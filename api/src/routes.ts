@@ -31,7 +31,7 @@ const Pos = z.object({ lat: z.number(), lon: z.number() });
 function parse<T>(schema: z.ZodType<T>, data: unknown, reply: FastifyReply): T | null {
   const r = schema.safeParse(data ?? {});
   if (!r.success) {
-    void reply.code(400).send({ error: 'invalid body', issues: r.error.issues });
+    void reply.code(400).send({ error: 'requête invalide', issues: r.error.issues });
     return null;
   }
   return r.data;
@@ -47,7 +47,7 @@ const PUBLIC = new Set(['/api/health', '/api/config', '/api/public/briefing']);
 
 function requireHq(req: FastifyRequest, reply: FastifyReply) {
   if (config.hqToken && req.headers['x-hq-token'] !== config.hqToken) {
-    void reply.code(401).send({ error: 'HQ token required' });
+    void reply.code(401).send({ error: 'Clé de la base requise' });
     return false;
   }
   return true;
@@ -79,10 +79,10 @@ async function tripStatus(tripId: number) {
   const minBattery = minBatteryFor(trip.days);
   const blockers: string[] = [];
   for (const g of gear) {
-    if (g.critical && !g.checked) blockers.push(`${g.name} not packed`);
+    if (g.critical && !g.checked) blockers.push(`${g.name} pas dans le sac`);
     // The power bank is the source itself: nothing can recharge it, so it never blocks departure.
     if (g.needs_charge && g.device_id !== 'bank' && g.battery !== null && g.battery < minBattery) {
-      blockers.push(`${g.name} battery ${Math.round(g.battery * 100)}% (needs ${Math.round(minBattery * 100)}%)`);
+      blockers.push(`${g.name} : batterie ${Math.round(g.battery * 100)} % (il faut ${Math.round(minBattery * 100)} %)`);
     }
   }
   return { trip, gear, minBattery, blockers, departureUnlocked: blockers.length === 0 };
@@ -97,7 +97,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     // The robot simulator has its own key, valid for the robot routes only.
     if (path.startsWith('/api/robots') && config.simToken && req.headers['x-sim-token'] === config.simToken) return;
     if (!config.hqToken) return; // local development: no keys configured
-    if (!roleOf(req.headers)) return reply.code(401).send({ error: 'Access key required' });
+    if (!roleOf(req.headers)) return reply.code(401).send({ error: 'Clé d’accès requise' });
   });
 
   // Base station only: the explorer key, shown as a QR code to pair Stéphane's phone.
@@ -116,7 +116,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!requireHq(req, reply)) return;
     const id = Number((req.params as { id: string }).id);
     const phone = await revokePhone(id);
-    if (!phone) return reply.code(404).send({ error: 'No such paired phone' });
+    if (!phone) return reply.code(404).send({ error: 'Téléphone associé introuvable' });
     // Cut its live connection now, not at its next reconnect.
     for (const s of await io.in('explorer').fetchSockets()) if (s.data.phoneId === id) s.disconnect(true);
     return { revoked: phone };
@@ -130,7 +130,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!b) return;
     if (config.hqToken && roleOf(req.headers) !== 'hq') {
       await q("INSERT INTO settings (key, value) VALUES ('camp_request', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(b)]);
-      await engine.raiseAlert('warning', 'camp', `Stéphane asks to move base camp to his position (${b.lat.toFixed(5)}, ${b.lon.toFixed(5)}). Approve or ignore.`, b);
+      await engine.raiseAlert('warning', 'camp', `Stéphane demande à déplacer le camp de base à sa position (${b.lat.toFixed(5)}, ${b.lon.toFixed(5)}). Approuvez ou ignorez.`, b);
       return { pending: true };
     }
     return applyCamp(b);
@@ -138,7 +138,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/camp/approve', async (req, reply) => {
     if (!requireHq(req, reply)) return;
     const [row] = await q<{ value: { lat: number; lon: number } }>("DELETE FROM settings WHERE key = 'camp_request' RETURNING value");
-    if (!row) return reply.code(404).send({ error: 'No camp move is waiting' });
+    if (!row) return reply.code(404).send({ error: 'Aucun déplacement de camp en attente' });
     await q("UPDATE alerts SET status = 'acked', acked_at = now() WHERE kind = 'camp' AND status = 'open'");
     return applyCamp(row.value);
   });
@@ -178,8 +178,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   // but it has to say so, and the log shows it was the base, not him.
   app.post('/api/explorer/ok', async (req, reply) => {
     if (roleOf(req.headers) === 'explorer') return engine.ack('explorer');
-    if ((req.body as { simulated?: boolean } | undefined)?.simulated !== true) return reply.code(403).send({ error: 'Only the explorer\'s phone can answer. The simulator must send {simulated: true}.' });
-    await engine.raiseAlert('info', 'vigilance', 'Answer played by the base station simulator, not by Stéphane.', null);
+    if ((req.body as { simulated?: boolean } | undefined)?.simulated !== true) return reply.code(403).send({ error: 'Seul le téléphone de l’explorateur peut répondre. Le simulateur doit envoyer {simulated: true}.' });
+    await engine.raiseAlert('info', 'vigilance', 'Réponse jouée par le simulateur de la base, pas par Stéphane.', null);
     return engine.ack('base station (simulator)');
   });
   // The phone's screen is about to lock (the browser will pause the app) or is back on.
@@ -187,7 +187,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const b = parse(z.object({ off: z.boolean() }), req.body, reply);
     if (!b) return;
     const phone = findPhone(req.headers['x-explorer-token']);
-    if (!phone) return reply.code(403).send({ error: 'Only a paired phone reports its screen' });
+    if (!phone) return reply.code(403).send({ error: 'Seul un téléphone associé signale son écran' });
     if (b.off) engine.screenOff.set(phone.id, Date.now()); else engine.screenOff.delete(phone.id);
     return { ok: true };
   });
@@ -237,7 +237,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const [row] = b.qty !== undefined
       ? await q('UPDATE supplies SET qty = $1, updated_at = now() WHERE key = $2 RETURNING *', [b.qty, key])
       : await q('UPDATE supplies SET qty = GREATEST(0, qty + $1), updated_at = now() WHERE key = $2 RETURNING *', [b.delta ?? 0, key]);
-    if (!row) return reply.code(404).send({ error: 'Unknown item' });
+    if (!row) return reply.code(404).send({ error: 'Objet inconnu' });
     const st = await engine.evaluate();
     io.emit('supplies:update', { key, qty: (row as { qty: number }).qty, by: roleOf(req.headers) });
     return { item: row, status: st.supplies };
@@ -247,7 +247,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/supplies/refill', async (req, reply) => {
     const b = parse(Refill, req.body ?? {}, reply);
     if (!b) return;
-    if (engine.state && !engine.state.supplies.atCamp) return reply.code(409).send({ error: 'You can only refill the pack at camp' });
+    if (engine.state && !engine.state.supplies.atCamp) return reply.code(409).send({ error: 'Le sac ne se remplit qu’au camp' });
     for (const [kind, target] of [['water', b.litres], ['food', b.kcal]] as const) {
       await q(`WITH p AS (SELECT qty FROM supplies WHERE key = $1), c AS (SELECT qty FROM supplies WHERE key = $2),
                m AS (SELECT LEAST(GREATEST(0, $3 - p.qty), c.qty) AS v FROM p, c)
@@ -269,7 +269,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const b = parse(Load, req.body ?? {}, reply);
     if (!b) return;
     const items = Object.fromEntries(Object.entries(b).filter(([, v]) => v > 0));
-    if (!Object.keys(items).length) return reply.code(400).send({ error: 'Put something in the rover first' });
+    if (!Object.keys(items).length) return reply.code(400).send({ error: 'Mettez d’abord quelque chose dans le rover' });
     const r = await engine.sendSupplies(items, await lastPosition());
     if (!r.ok) return reply.code(409).send({ error: r.error });
     return r;
@@ -282,7 +282,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!b) return;
     const id = (req.params as { id: string }).id;
     const [row] = await q("UPDATE devices SET charging = $1 WHERE id = $2 AND id <> 'bank' RETURNING id", [b.on, id]);
-    if (!row) return reply.code(404).send({ error: 'Unknown device' });
+    if (!row) return reply.code(404).send({ error: 'Appareil inconnu' });
     const view = powerView(await loadDevices());
     io.emit('power:update', view);
     return view;
@@ -295,8 +295,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const id = (req.params as { id: string }).id;
     const [row] = await q<{ level: number }>("SELECT level FROM devices WHERE id = $1 AND id <> 'bank'", [id]);
     if (row && b.watts) await q('UPDATE devices SET use_w = $1 WHERE id = $2', [b.watts, id]);
-    if (!row) return reply.code(404).send({ error: 'Unknown device' });
-    if (b.on && row.level <= 0) return reply.code(409).send({ error: 'Battery empty. Charge it first.' });
+    if (!row) return reply.code(404).send({ error: 'Appareil inconnu' });
+    if (b.on && row.level <= 0) return reply.code(409).send({ error: 'Batterie vide. Rechargez-le d’abord.' });
     await q('UPDATE devices SET in_use = $1 WHERE id = $2', [b.on, id]);
     const view = powerView(await loadDevices());
     io.emit('power:update', view);
@@ -311,7 +311,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (sender === 'explorer') {
       // Each message costs the satellite phone 1 % of its battery.
       const [d] = await q<{ level: number }>("SELECT level FROM devices WHERE id = 'satphone'");
-      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Satellite phone battery empty. Charge it first.' });
+      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Téléphone satellite vide. Rechargez-le d’abord.' });
       await q("UPDATE devices SET level = GREATEST(0, level - 0.01) WHERE id = 'satphone'");
       io.emit('power:update', powerView(await loadDevices()));
     }
@@ -326,10 +326,10 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!b) return;
     if (b.on) {
       const [d] = await q<{ level: number }>("SELECT level FROM devices WHERE id = 'satphone'");
-      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Satellite phone battery empty. Charge it first.' });
+      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Téléphone satellite vide. Rechargez-le d’abord.' });
       await q("UPDATE devices SET in_use = true WHERE id = 'satphone'");
       call = { startedAt: Date.now() };
-      await engine.raiseAlert('info', 'satcall', 'Satellite call from Stéphane.', null);
+      await engine.raiseAlert('info', 'satcall', 'Appel satellite de Stéphane.', null);
     } else {
       await q("UPDATE devices SET in_use = false WHERE id = 'satphone'");
       if (call) {
@@ -359,7 +359,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const b = parse(SourceSet, req.body, reply);
     if (!b) return;
     const [row] = await q('UPDATE water_sources SET status = $1, updated_at = now() WHERE id = $2 RETURNING *', [b.status, Number((req.params as { id: string }).id)]);
-    if (!row) return reply.code(404).send({ error: 'Unknown source' });
+    if (!row) return reply.code(404).send({ error: 'Point d’eau inconnu' });
     const st = await engine.evaluate();
     io.emit('supplies:update', { source: row });
     return { source: row, status: st.supplies };
@@ -388,7 +388,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.get('/api/beacon', async () => beaconState());
   app.post('/api/beacon/test', async (_req, reply) => {
     const d = await beaconLevel();
-    if (!d || d.level <= 0) return reply.code(409).send({ error: 'Beacon battery empty.' });
+    if (!d || d.level <= 0) return reply.code(409).send({ error: 'Batterie de la balise vide.' });
     await q("UPDATE devices SET level = GREATEST(0, level - 0.005) WHERE id = 'beacon'");
     io.emit('power:update', powerView(await loadDevices()));
     // Self-test: battery, GPS fix and satellites in view. Nothing is sent to rescue.
@@ -399,7 +399,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!b) return;
     const d = await beaconLevel();
     if (b.on) {
-      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Beacon battery empty.' });
+      if (!d || d.level <= 0) return reply.code(409).send({ error: 'Batterie de la balise vide.' });
       if (!d.in_use) {
         await q("UPDATE devices SET in_use = true WHERE id = 'beacon'");
         beaconSince = Date.now();
@@ -408,7 +408,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     } else if (d?.in_use) {
       await q("UPDATE devices SET in_use = false WHERE id = 'beacon'");
       const min = beaconSince ? Math.round((Date.now() - beaconSince) / 60000) : 0;
-      await engine.raiseAlert('info', 'sos', `Distress beacon switched off by Stéphane after ${min} min.`, null);
+      await engine.raiseAlert('info', 'sos', `Balise de détresse éteinte par Stéphane après ${min} min.`, null);
       beaconSince = null;
     }
     const st = await beaconState();
@@ -437,8 +437,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const b = parse(z.object({ cmd: z.enum(['come', 'camp', 'stop', 'horn']) }), req.body, reply);
     if (!b) return;
     const st = await remoteState();
-    if (st.level <= 0) return reply.code(409).send({ error: 'Remote battery empty. Charge it from the power bank.' });
-    if (!st.inRange) return reply.code(409).send({ error: `No link: QrX16 is ${st.distM == null ? 'out of reach' : (st.distM / 1000).toFixed(1) + ' km away'}. The remote reaches 5 km.` });
+    if (st.level <= 0) return reply.code(409).send({ error: 'Télécommande vide. Rechargez-la sur la batterie externe.' });
+    if (!st.inRange) return reply.code(409).send({ error: `Pas de liaison : QrX16 est ${st.distM == null ? 'hors de portée' : 'à ' + (st.distM / 1000).toFixed(1) + ' km'}. La télécommande porte à 5 km.` });
     const r = await engine.remote(b.cmd, await lastPosition());
     if (!r.ok) return reply.code(409).send({ error: r.error });
     await q("UPDATE devices SET level = GREATEST(0, level - 0.003) WHERE id = 'remote'");
@@ -481,14 +481,14 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
 
   app.get('/api/trips/:id/packlist', async (req, reply) => {
     const s = await tripStatus(Number((req.params as { id: string }).id));
-    return s ?? reply.code(404).send({ error: 'trip not found' });
+    return s ?? reply.code(404).send({ error: 'sortie introuvable' });
   });
 
   app.post('/api/packlist/scan', async (req, reply) => {
     const body = parse(z.object({ tripId: z.number().int(), code: z.string().max(64) }), req.body, reply);
     if (!body) return;
     const [item] = await q('UPDATE gear SET checked=true WHERE trip_id=$1 AND qr_code=$2 RETURNING *', [body.tripId, body.code]);
-    if (!item) return reply.code(404).send({ error: 'unknown QR code for this trip' });
+    if (!item) return reply.code(404).send({ error: 'QR code inconnu pour cette sortie' });
     const status = await tripStatus(body.tripId);
     io.emit('packlist:update', status);
     return { item, ...status };
@@ -500,7 +500,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!body) return;
     const [item] = await q<{ trip_id: number; device_id: string | null }>('UPDATE gear SET battery=$1 WHERE id=$2 AND needs_charge RETURNING *',
       [body.battery, Number((req.params as { id: string }).id)]);
-    if (!item) return reply.code(404).send({ error: 'no rechargeable item with that id' });
+    if (!item) return reply.code(404).send({ error: 'aucun objet rechargeable avec cet identifiant' });
     if (item.device_id) {
       await q('UPDATE devices SET level = $1 WHERE id = $2', [body.battery, item.device_id]);
       io.emit('power:update', powerView(await loadDevices()));
@@ -513,7 +513,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   // GO / NO-GO: every condition for leaving on this trip, each with its own result, so he sees what passed too.
   app.get('/api/trips/:id/verdict', async (req, reply) => {
     const s = await tripStatus(Number((req.params as { id: string }).id));
-    if (!s) return reply.code(404).send({ error: 'trip not found' });
+    if (!s) return reply.code(404).send({ error: 'sortie introuvable' });
     const days = s.trip.days as number;
     const w = await getWeather();
     const v = engine.state ?? await engine.evaluate();
@@ -527,42 +527,42 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const n = (x: number) => +x.toFixed(1);
 
     // 1. Safety: no rescue in progress.
-    if (engine.phase !== 'normal' && engine.phase !== 'nudged') add('safety', 'Safety', 'nogo', engine.incident ? `incident open (${engine.incident.cause}), base station must close it first` : `check-in in progress (${engine.phase})`);
-    else add('safety', 'Safety', 'ok', 'no incident open');
+    if (engine.phase !== 'normal' && engine.phase !== 'nudged') add('safety', 'Sécurité', 'nogo', engine.incident ? `incident ouvert (${engine.incident.cause}), la base doit d’abord le fermer` : `« ça va ? » en cours (${engine.phase})`);
+    else add('safety', 'Sécurité', 'ok', 'aucun incident ouvert');
 
     // 2. Body: vigilance score.
-    if (v.score < 50) add('body', 'Body', 'nogo', `vigilance score ${v.score}: rest first`);
-    else if (v.score < 70) add('body', 'Body', 'wait', `vigilance score ${v.score}: rest a little before leaving`);
-    else add('body', 'Body', 'ok', `vigilance score ${v.score}`);
+    if (v.score < 50) add('body', 'Corps', 'nogo', `score de vigilance ${v.score} : reposez-vous d’abord`);
+    else if (v.score < 70) add('body', 'Corps', 'wait', `score de vigilance ${v.score} : reposez-vous un peu avant de partir`);
+    else add('body', 'Corps', 'ok', `score de vigilance ${v.score}`);
 
     // 3. Weather now and over the trip.
     const trip = w.daily.slice(0, days);
     const peak = Math.max(...trip.map((d) => d.maxTempC)), wind = Math.max(...trip.map((d) => d.maxWindKmh));
     const wx: [Level, string][] = [];
-    if (w.heatIndexC >= 54) wx.push(['nogo', `extreme heat now (${n(w.heatIndexC)} °C)`]); else if (w.heatIndexC >= 41) wx.push(['wait', `high heat now (${n(w.heatIndexC)} °C)`]);
-    if (peak >= 47) wx.push(['nogo', `forecast peak ${n(peak)} °C`]); else if (peak >= 43) wx.push(['wait', `forecast peak ${n(peak)} °C`]);
-    if (wind >= 60) wx.push(['nogo', `sandstorm wind ${n(wind)} km/h`]); else if (wind >= 40) wx.push(['wait', `strong wind ${n(wind)} km/h`]);
+    if (w.heatIndexC >= 54) wx.push(['nogo', `chaleur extrême maintenant (${n(w.heatIndexC)} °C)`]); else if (w.heatIndexC >= 41) wx.push(['wait', `forte chaleur maintenant (${n(w.heatIndexC)} °C)`]);
+    if (peak >= 47) wx.push(['nogo', `pic prévu ${n(peak)} °C`]); else if (peak >= 43) wx.push(['wait', `pic prévu ${n(peak)} °C`]);
+    if (wind >= 60) wx.push(['nogo', `vent de tempête de sable ${n(wind)} km/h`]); else if (wind >= 40) wx.push(['wait', `vent fort ${n(wind)} km/h`]);
     const st = engine.storm;
-    if (st && st.startsAt < Date.now() + days * 86_400_000) wx.push(['nogo', `${st.kind} expected ${new Date(st.startsAt).toISOString().slice(11, 16)} UTC`]);
+    if (st && st.startsAt < Date.now() + days * 86_400_000) wx.push(['nogo', `${({ thunderstorm: 'orage', sandstorm: 'tempête de sable', 'heavy rain': 'fortes pluies' } as Record<string, string>)[st.kind] ?? st.kind} prévu à ${new Date(st.startsAt).toISOString().slice(11, 16)} UTC`]);
     const wxLevel: Level = wx.some(([l]) => l === 'nogo') ? 'nogo' : wx.length ? 'wait' : 'ok';
-    add('weather', 'Weather', wxLevel, wx.length ? wx.map(([, t]) => t).join(', ') : `peak ${n(peak)} °C, wind up to ${n(wind)} km/h over ${days} days`);
+    add('weather', 'Météo', wxLevel, wx.length ? wx.map(([, t]) => t).join(', ') : `pic ${n(peak)} °C, vent jusqu’à ${n(wind)} km/h sur ${days} jours`);
 
     // 4. Daylight on the mission clock: leave at dawn, never into the night.
-    if (m.phase === 'night' || m.phase === 'dusk') add('daylight', 'Daylight', 'wait', `${m.clock} mission time: wait for sunrise`);
-    else if (m.hour >= 11 && m.hour < 16) add('daylight', 'Daylight', 'wait', `${m.clock}: hottest hours, leave at dawn or late afternoon`);
-    else add('daylight', 'Daylight', 'ok', `${m.clock} mission time`);
+    if (m.phase === 'night' || m.phase === 'dusk') add('daylight', 'Lumière du jour', 'wait', `${m.clock} heure de mission : attendez le lever du soleil`);
+    else if (m.hour >= 11 && m.hour < 16) add('daylight', 'Lumière du jour', 'wait', `${m.clock} : heures les plus chaudes, partez à l’aube ou en fin d’après-midi`);
+    else add('daylight', 'Lumière du jour', 'ok', `${m.clock} heure de mission`);
 
     // 5. Mission calendar: the trip must end before the mission does.
-    if (m.daysLeft < days) add('calendar', 'Mission days', 'nogo', `only ${m.daysLeft} day${m.daysLeft === 1 ? '' : 's'} left in the mission, trip is ${days}`);
-    else add('calendar', 'Mission days', 'ok', `day ${m.day} of ${m.of}, back by day ${m.day + days}`);
+    if (m.daysLeft < days) add('calendar', 'Jours de mission', 'nogo', `plus que ${m.daysLeft} jour${m.daysLeft === 1 ? '' : 's'} de mission, la sortie en dure ${days}`);
+    else add('calendar', 'Jours de mission', 'ok', `jour ${m.day} sur ${m.of}, retour au jour ${m.day + days}`);
 
     // 6. Pack: every critical item ticked.
-    const notPacked = s.blockers.filter((b) => / not packed$/.test(b)).map((b) => b.replace(/ not packed$/, ''));
-    add('pack', 'Pack', notPacked.length ? 'nogo' : 'ok', notPacked.length ? `${notPacked.length} to pack: ${notPacked.join(', ')}` : 'all critical items packed');
+    const notPacked = s.blockers.filter((b) => / pas dans le sac$/.test(b)).map((b) => b.replace(/ pas dans le sac$/, ''));
+    add('pack', 'Sac', notPacked.length ? 'nogo' : 'ok', notPacked.length ? `${notPacked.length} à mettre dans le sac : ${notPacked.join(', ')}` : 'tout l’indispensable est dans le sac');
 
     // 7. Batteries: charged enough for the trip.
-    const low = s.blockers.filter((b) => /battery/.test(b));
-    add('batteries', 'Batteries', low.length ? 'nogo' : 'ok', low.length ? low.join(', ') : `all at ${Math.round(s.minBattery * 100)}% or more`);
+    const low = s.blockers.filter((b) => /batterie/.test(b));
+    add('batteries', 'Batteries', low.length ? 'nogo' : 'ok', low.length ? low.join(', ') : `toutes à ${Math.round(s.minBattery * 100)} % ou plus`);
 
     // 8. Stock: what is really in the tanks and stores, not just ticked on the list.
     // Water: the amount the pack list asks for, so the card and the list agree.
@@ -571,20 +571,20 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     const needKcal = days * 2800, needSalts = days * 2;
     const haveL = stock.water_pack + stock.water_camp, haveKcal = stock.food_pack + stock.food_camp;
     const short = [
-      haveL < needL && `water ${n(haveL)} of ${needL} L`,
-      haveKcal < needKcal && `food ${Math.round(haveKcal)} of ${needKcal} kcal`,
-      stock.salts < needSalts && `salts ${stock.salts} of ${needSalts}`,
+      haveL < needL && `eau ${n(haveL)} sur ${needL} L`,
+      haveKcal < needKcal && `vivres ${Math.round(haveKcal)} sur ${needKcal} kcal`,
+      stock.salts < needSalts && `sels ${stock.salts} sur ${needSalts}`,
     ].filter(Boolean) as string[];
-    add('stock', 'Stock', short.length ? 'nogo' : 'ok', short.length ? `not enough in store: ${short.join(', ')}` : `water ${n(haveL)} L, food ${Math.round(haveKcal)} kcal in store`);
+    add('stock', 'Réserves', short.length ? 'nogo' : 'ok', short.length ? `pas assez en réserve : ${short.join(', ')}` : `eau ${n(haveL)} L, vivres ${Math.round(haveKcal)} kcal en réserve`);
 
     // 9. QrX16, when the trip needs it: free, at camp and charged.
     if (s.trip.with_robot) {
       const need = Math.min(0.95, 0.3 + days * 0.15);
-      const busy = run ? 'on a supply run' : ['dispatched', 'on_scene', 'returning'].includes(engine.phase) ? 'on a rescue' : rover?.status === 'en_route' ? 'driving' : null;
-      if (!rover) add('rover', 'QrX16', 'nogo', 'not found');
-      else if (busy) add('rover', 'QrX16', 'wait', `${busy}, wait for it to come back`);
-      else if (rover.battery < need) add('rover', 'QrX16', 'nogo', `battery ${Math.round(rover.battery * 100)}% (needs ${Math.round(need * 100)}%), charging at camp`);
-      else add('rover', 'QrX16', 'ok', `ready, battery ${Math.round(rover.battery * 100)}%`);
+      const busy = run ? 'en livraison' : ['dispatched', 'on_scene', 'returning'].includes(engine.phase) ? 'en secours' : rover?.status === 'en_route' ? 'en route' : null;
+      if (!rover) add('rover', 'QrX16', 'nogo', 'introuvable');
+      else if (busy) add('rover', 'QrX16', 'wait', `${busy}, attendez son retour`);
+      else if (rover.battery < need) add('rover', 'QrX16', 'nogo', `batterie ${Math.round(rover.battery * 100)} % (il faut ${Math.round(need * 100)} %), en charge au camp`);
+      else add('rover', 'QrX16', 'ok', `prêt, batterie ${Math.round(rover.battery * 100)} %`);
     }
 
     const verdict = checks.some((c) => c.level === 'nogo') ? 'NO-GO' : checks.some((c) => c.level === 'wait') ? 'WAIT' : 'GO';
@@ -595,8 +595,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/trips/:id/depart', async (req, reply) => {
     const id = Number((req.params as { id: string }).id);
     const s = await tripStatus(id);
-    if (!s) return reply.code(404).send({ error: 'trip not found' });
-    if (!s.departureUnlocked) return reply.code(409).send({ error: 'departure blocked', blockers: s.blockers });
+    if (!s) return reply.code(404).send({ error: 'sortie introuvable' });
+    if (!s.departureUnlocked) return reply.code(409).send({ error: 'départ bloqué', blockers: s.blockers });
     // Same rule as the card: no departure on a NO-GO.
     const v = (await app.inject({ method: 'GET', url: `/api/trips/${id}/verdict`, headers: Object.fromEntries(['x-hq-token', 'x-explorer-token'].filter((h) => req.headers[h]).map((h) => [h, String(req.headers[h])])) })).json();
     if (v.verdict === 'NO-GO') return reply.code(409).send({ error: 'NO-GO: ' + v.reasons.join(' · '), blockers: v.reasons });
@@ -609,7 +609,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   // ── Public briefing (read-only, no personal data): Stéphane's departure situation for La Maison's « Le Départ » table ──
   app.get('/api/public/briefing', async (_req, reply) => {
     const [trip] = await q<{ id: number; name: string; days: number; with_robot: boolean }>('SELECT id, name, days, with_robot FROM trips WHERE departed_at IS NULL ORDER BY id DESC LIMIT 1');
-    if (!trip) return reply.code(404).send({ error: 'no trip being prepared' });
+    if (!trip) return reply.code(404).send({ error: 'aucune sortie en préparation' });
     const v = (await app.inject({ method: 'GET', url: `/api/trips/${trip.id}/verdict`, headers: config.hqToken ? { 'x-hq-token': config.hqToken } : {} })).json();
     const m = await missionNow();
     const s = await tripStatus(trip.id);
@@ -700,7 +700,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
 
   app.post('/api/tasks/:id/done', async (req, reply) => {
     const [task] = await q('UPDATE tasks SET last_done_at=now() WHERE id=$1 RETURNING *', [Number((req.params as { id: string }).id)]);
-    if (!task) return reply.code(404).send({ error: 'task not found' });
+    if (!task) return reply.code(404).send({ error: 'tâche introuvable' });
     io.emit('task:done', task);
     return task;
   });
@@ -716,7 +716,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/alerts/:id/ack', async (req, reply) => {
     if (!requireHq(req, reply)) return;
     const [a] = await q("UPDATE alerts SET status='acked', acked_at=now() WHERE id=$1 RETURNING *", [Number((req.params as { id: string }).id)]);
-    if (!a) return reply.code(404).send({ error: 'alert not found' });
+    if (!a) return reply.code(404).send({ error: 'alerte introuvable' });
     io.emit('alert:acked', a);
     return a;
   });
@@ -724,7 +724,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   // ── Rescue ────────────────────────────────────────────────────
   /** Explorer taps "Take me to camp", or HQ sends the rover back with him. */
   app.post('/api/rescue/board', async (req) => {
-    const by = roleOf(req.headers) === 'hq' ? 'sent by base station' : 'explorer boarded'; // from the key, not the URL
+    const by = roleOf(req.headers) === 'hq' ? 'renvoyé par la base' : 'l’explorateur est monté à bord'; // from the key, not the URL
     return engine.board(by);
   });
 
@@ -732,14 +732,14 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!requireHq(req, reply)) return;
     const b = (req.body ?? {}) as { outcome?: string };
     const report = await engine.closeIncident(typeof b.outcome === 'string' && b.outcome.trim() ? b.outcome.trim().slice(0, 200) : undefined);
-    return report ?? reply.code(409).send({ error: 'no open incident' });
+    return report ?? reply.code(409).send({ error: 'aucun incident ouvert' });
   });
 
   app.get('/api/incidents', async () => q('SELECT * FROM incidents ORDER BY id DESC LIMIT 20'));
 
   app.post('/api/hq/ping', async (req, reply) => {
     if (!requireHq(req, reply)) return;
-    const r = await engine.prompt('HQ check-in', true);
+    const r = await engine.prompt('« ça va ? » de la base', true);
     return { ok: true, phase: engine.phase, ...r };
   });
 
@@ -747,7 +747,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!requireHq(req, reply)) return;
     const body = parse(z.object({ unit: z.enum(['QrX16', 'helicopter']), target: Pos.optional() }), req.body, reply);
     if (!body) return;
-    return engine.dispatch(body.unit, body.target ?? await lastPosition(), 'requested by HQ');
+    return engine.dispatch(body.unit, body.target ?? await lastPosition(), 'demandé par la base');
   });
 
   // ── Robots (positions written by the simulator) ───────────────
@@ -755,7 +755,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
 
   const requireSim = (req: FastifyRequest, reply: FastifyReply) => {
     if (!config.simToken || req.headers['x-sim-token'] !== config.simToken) {
-      void reply.code(401).send({ error: 'simulator token required' });
+      void reply.code(401).send({ error: 'clé du simulateur requise' });
       return false;
     }
     return true;
@@ -773,7 +773,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
       'UPDATE robots SET lat=$1, lon=$2, status=$3, battery=$4, updated_at=now() WHERE id=$5 RETURNING *',
       [body.lat, body.lon, body.status, body.battery, (req.params as { id: string }).id],
     );
-    if (!robot) return reply.code(404).send({ error: 'robot not found' });
+    if (!robot) return reply.code(404).send({ error: 'robot introuvable' });
     io.emit('robot:position', robot);
     await engine.onRobot(robot);
     return robot;
@@ -787,6 +787,6 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     // One open sighting per animal: a new one replaces the old (acknowledged automatically), not stacked on top.
     await q("UPDATE alerts SET status = 'acked' WHERE kind = $1 AND status = 'open'", [body.kind]);
     io.emit('alerts:refresh');
-    return engine.raiseAlert('warning', body.kind, `${id} detected a ${body.kind} near camp.`, body);
+    return engine.raiseAlert('warning', body.kind, `${id} a repéré ${({ snake: 'un serpent', scorpion: 'un scorpion' } as Record<string, string>)[body.kind] ?? body.kind} près du camp.`, body);
   });
 }

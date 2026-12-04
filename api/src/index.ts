@@ -57,7 +57,7 @@ io.use((socket, next) => {
     // Only Stéphane's paired phone (or the base station) may act as the explorer.
     const phone = findPhone(token);
     const ok = !config.hqToken || phone; // only a paired phone may act as the explorer
-    if (!ok) return next(new Error('Explorer key required'));
+    if (!ok) return next(new Error('Clé de l’explorateur requise'));
     socket.data.phoneId = phone?.id ?? null;
   }
   next();

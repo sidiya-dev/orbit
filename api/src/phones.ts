@@ -21,7 +21,7 @@ async function reload() {
 export async function initPhones() {
   // The old shared EXPLORER_TOKEN becomes a phone like any other, so it can be revoked too.
   if (config.explorerToken) {
-    await q(`INSERT INTO phones (name, token_hash) VALUES ('Phone paired with the first shared key', $1)
+    await q(`INSERT INTO phones (name, token_hash) VALUES ('Téléphone associé avec la première clé partagée', $1)
              ON CONFLICT (token_hash) DO NOTHING`, [hash(config.explorerToken)]);
   }
   await reload();

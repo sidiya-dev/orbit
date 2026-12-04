@@ -151,17 +151,25 @@ export async function migrateAndSeed() {
   const [{ count: taskCount }] = await q<{ count: string }>('SELECT count(*) FROM tasks');
   if (Number(taskCount) === 0) {
     const tasks: [string, string, number][] = [
-      ['Morning health check (pulse, weight, hydration)', 'health', 24],
-      ['Clean solar panels', 'energy', 24],
-      ['Inspect wind turbine', 'energy', 72],
-      ['QrX16 maintenance check', 'robots', 48],
-      ['Check water reserves', 'water', 12],
-      ['Evening check-in with HQ', 'telecom', 24],
+      ['Bilan santé du matin (pouls, poids, hydratation)', 'health', 24],
+      ['Nettoyer les panneaux solaires', 'energy', 24],
+      ['Inspecter l’éolienne', 'energy', 72],
+      ['Contrôle d’entretien de QrX16', 'robots', 48],
+      ['Vérifier les réserves d’eau', 'water', 12],
+      ['Point du soir avec la base', 'telecom', 24],
     ];
     for (const [title, category, h] of tasks) {
       await q('INSERT INTO tasks (title, category, interval_hours) VALUES ($1,$2,$3)', [title, category, h]);
     }
   }
+
+  // Tasks created before the French interface: rename them in place.
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Morning health check (pulse, weight, hydration)', 'Bilan santé du matin (pouls, poids, hydratation)']);
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Clean solar panels', 'Nettoyer les panneaux solaires']);
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Inspect wind turbine', 'Inspecter l’éolienne']);
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['QrX16 maintenance check', 'Contrôle d’entretien de QrX16']);
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Check water reserves', 'Vérifier les réserves d’eau']);
+  await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Evening check-in with HQ', 'Point du soir avec la base']);
 
   const [{ count: tripCount }] = await q<{ count: string }>('SELECT count(*) FROM trips');
   if (Number(tripCount) === 0) {

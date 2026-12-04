@@ -28,21 +28,21 @@
     const aboard = phase === 'returning';
     const horn = hornAt && Date.now() - hornAt < 4000;
     let title, sub;
-    if (phase === 'dispatched') { title = 'Rescue: coming for Stéphane'; sub = moving ? `${fmt(toTarget)} to go` : 'Starting'; }
-    else if (phase === 'on_scene') { title = 'Rescue: with Stéphane'; sub = 'Waiting for him to climb aboard'; }
-    else if (aboard) { title = 'Rescue: driving him to camp'; sub = moving ? `${fmt(toTarget)} to camp` : 'Arriving'; }
-    else if (cargo) { title = 'Bringing supplies'; sub = moving ? `${fmt(toTarget)} to go` : 'Unloading'; }
-    else if (delivery && delivery.leg === 'back') { title = 'Supplies delivered'; sub = moving ? `Driving home · ${fmt(toTarget)}` : 'Parking'; }
-    else if (moving) { title = homeward ? 'Driving back to camp' : 'Driving to Stéphane'; sub = `${fmt(toTarget)} to go`; }
-    else if (progress === 0) { title = 'Parked at camp'; sub = 'Ready'; }
-    else if (me && me.lat != null && metres(rover, me) < 150) { title = 'Parked with Stéphane'; sub = `${fmt(fromCamp)} from camp`; }
-    else { title = 'Parked out in the desert'; sub = `${fmt(fromCamp)} from camp`; }
+    if (phase === 'dispatched') { title = 'Secours : en route vers Stéphane'; sub = moving ? `encore ${fmt(toTarget)}` : 'Départ'; }
+    else if (phase === 'on_scene') { title = 'Secours : avec Stéphane'; sub = 'Attend qu’il monte à bord'; }
+    else if (aboard) { title = 'Secours : le ramène au camp'; sub = moving ? `${fmt(toTarget)} jusqu’au camp` : 'Arrivée'; }
+    else if (cargo) { title = 'Apporte des réserves'; sub = moving ? `encore ${fmt(toTarget)}` : 'Déchargement'; }
+    else if (delivery && delivery.leg === 'back') { title = 'Réserves livrées'; sub = moving ? `Retour · ${fmt(toTarget)}` : 'Stationnement'; }
+    else if (moving) { title = homeward ? 'Rentre au camp' : 'Va vers Stéphane'; sub = `encore ${fmt(toTarget)}`; }
+    else if (progress === 0) { title = 'Garé au camp'; sub = 'Prêt'; }
+    else if (me && me.lat != null && metres(rover, me) < 150) { title = 'Garé près de Stéphane'; sub = `à ${fmt(fromCamp)} du camp`; }
+    else { title = 'Garé dans le désert'; sub = `à ${fmt(fromCamp)} du camp`; }
     // One scale for both: how far each of them is from camp (the strip shows distance, not direction).
     const meDist = me && me.lat != null ? metres(camp, me) : null;
     const span = Math.max(300, fromCamp, meDist ?? 0, target ? metres(camp, target) : 0);
     const meAtCamp = meDist != null && meDist < 150;
     const roverWithMe = meDist != null && metres(rover, me) < 150 && !meAtCamp;
-    if (meAtCamp && !moving && fromCamp < 150) sub = 'Ready · Stéphane is at camp';
+    if (meAtCamp && !moving && fromCamp < 150) sub = 'Prêt · Stéphane est au camp';
     return { progress: fromCamp < 150 ? 0 : fromCamp / span, meFrac: meDist == null ? 1 : meAtCamp ? 0 : meDist / span, meAtCamp, roverWithMe,
       meDist, moving, homeward, cargo, aboard, horn, title, sub, eta, battery: rover.battery,
       unloading: cargo && !moving && progress > 0.9, waiting: phase === 'on_scene' };
@@ -54,8 +54,8 @@
     const angle = Math.atan2(guard.lon - camp.lon, guard.lat - camp.lat); // 0 = north
     const fresh = sighting && Date.now() - Date.parse(sighting.ts) < 5 * 60_000;
     return { angle, battery: guard.battery, alert: fresh ? sighting.kind : null,
-      title: fresh ? `${sighting.kind[0].toUpperCase() + sighting.kind.slice(1)} spotted` : 'Patrolling the camp',
-      sub: fresh ? `${Math.max(1, Math.round((Date.now() - Date.parse(sighting.ts)) / 60000))} min ago · keep clear` : '200 m round, day and night' };
+      title: fresh ? `${({ snake: 'Serpent', scorpion: 'Scorpion', hyena: 'Hyène', jackal: 'Chacal', leopard: 'Léopard', elephant: 'Éléphant' }[sighting.kind] || sighting.kind)} repéré` : 'Patrouille autour du camp',
+      sub: fresh ? `il y a ${Math.max(1, Math.round((Date.now() - Date.parse(sighting.ts)) / 60000))} min · gardez vos distances` : 'Ronde de 200 m, jour et nuit' };
   }
 
   const ROVER_SVG = `
@@ -112,7 +112,7 @@
         lbl.style.transform = `translate(${meX.toFixed(1)}px, 0)`;
         lbl.setAttribute('text-anchor', meX > 290 ? 'end' : meX < 130 ? 'start' : 'middle');
         lbl.setAttribute('x', meX > 290 ? '8' : meX < 130 ? '-8' : '0');
-        lbl.textContent = rv.meAtCamp ? 'Stéphane (at camp)' : rv.meDist != null ? `Stéphane · ${fmt(rv.meDist)}` : 'Stéphane';
+        lbl.textContent = rv.meAtCamp ? 'Stéphane (au camp)' : rv.meDist != null ? `Stéphane · ${fmt(rv.meDist)}` : 'Stéphane';
         // Rover: parked by the tent, beside him when it reached him, otherwise by its distance from camp.
         const x = rv.progress === 0 ? 50 : rv.roverWithMe && !rv.moving ? meX - 54 : Math.min(290, 50 + rv.progress * 240);
         // Facing: toward Stéphane on the way out, toward camp on the way home.
@@ -149,7 +149,7 @@
   window.OrbitRobots = { mount, roverStory, guardStory, esc };
 
   // Mission clock, computed live from the server's start point (same maths as api/src/mission.ts).
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   function missionAt(m, now = Date.now()) {
     if (!m) return null;
     const DAY = 86_400_000;
@@ -162,30 +162,30 @@
     const night = phase === 'night' || phase === 'dusk';
     const next = night ? (hour >= m.sunset ? 24 - hour + m.sunrise : m.sunrise - hour) : m.sunset - hour;
     return { day, of: m.of, daysLeft: Math.max(0, m.of - day), over: idx + 1 > m.of, clock: hm(hour), hour, phase,
-      date: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`, sunNote: `${night ? 'Sunrise' : 'Sunset'} in ${Math.floor(next)} h ${String(Math.floor((next % 1) * 60)).padStart(2, '0')}` };
+      date: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`, sunNote: `${night ? 'Lever du soleil' : 'Coucher du soleil'} dans ${Math.floor(next)} h ${String(Math.floor((next % 1) * 60)).padStart(2, '0')}` };
   }
   // Supplies against the next resupply drop: one line per consumable, red when it runs out first.
   function outlookHtml(o) {
     if (!o) return '';
-    const head = o.nextDrop ? `Until the next drop: day ${o.nextDrop}, in ${o.daysToGo} day${o.daysToGo === 1 ? '' : 's'}` : `Until the end of the mission: ${o.daysToGo} days`;
+    const head = o.nextDrop ? `Jusqu’au prochain ravitaillement : jour ${o.nextDrop}, dans ${o.daysToGo} jour${o.daysToGo === 1 ? '' : 's'}` : `Jusqu’à la fin de la mission : ${o.daysToGo} jours`;
     const n = (v) => (v >= 100 ? Math.round(v) : +(+v).toFixed(1));
     const rows = o.rows.map((r) => {
       const pct = Math.min(100, o.daysToGo ? (r.lastsDays / o.daysToGo) * 100 : 100);
       const st = r.short > 0 ? 'short' : r.lastsDays < o.daysToGo + 2 ? 'tight' : 'ok';
-      const lasts = r.lastsDays >= 999 ? 'not used' : `${n(r.lastsDays)} d`;
+      const lasts = r.lastsDays >= 999 ? 'non utilisé' : `${n(r.lastsDays)} j`;
       return `<li class="ol-${st}"><span class="ol-n">${esc(r.name)}</span><span class="ol-bar"><i style="width:${pct.toFixed(0)}%"></i></span>
-        <span class="ol-v mono">${lasts}</span><span class="ol-s">${r.short > 0 ? `short ${n(r.short)} d` : st === 'tight' ? 'just enough' : 'OK'}</span>
-        <small class="ol-u">${n(r.have)} ${esc(r.unit)} · uses ${n(r.perDay)}/day</small></li>`;
+        <span class="ol-v mono">${lasts}</span><span class="ol-s">${r.short > 0 ? `manque ${n(r.short)} j` : st === 'tight' ? 'tout juste' : 'OK'}</span>
+        <small class="ol-u">${n(r.have)} ${esc(r.unit)} · ${n(r.perDay)}/jour</small></li>`;
     }).join('');
     return `<div class="ol-h">${head}</div><ul class="ol">${rows}</ul>`;
   }
   function stormLine(st, now = Date.now()) {
     if (!st) return null;
     const m = Math.round((st.startsAt - now) / 60000);
-    const what = { thunderstorm: 'Thunderstorm', sandstorm: 'Sandstorm', 'heavy rain': 'Heavy rain' }[st.kind] || 'Storm';
-    const when = m <= 0 ? 'now' : m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-    const parts = [st.gustKmh >= 40 && `gusts ${st.gustKmh} km/h`, st.rainMm >= 1 && `${st.rainMm} mm rain`].filter(Boolean).join(' · ');
-    return { title: `${what} ${when}`, detail: parts + (st.simulated ? ' · simulated' : ''), soon: m <= 60 };
+    const what = { thunderstorm: 'Orage', sandstorm: 'Tempête de sable', 'heavy rain': 'Fortes pluies' }[st.kind] || 'Tempête';
+    const when = m <= 0 ? 'maintenant' : m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+    const parts = [st.gustKmh >= 40 && `rafales ${st.gustKmh} km/h`, st.rainMm >= 1 && `${st.rainMm} mm de pluie`].filter(Boolean).join(' · ');
+    return { title: `${what} ${when}`, detail: parts + (st.simulated ? ' · simulé' : ''), soon: m <= 60 };
   }
   window.OrbitMission = { at: missionAt, outlookHtml, stormLine };
 })();

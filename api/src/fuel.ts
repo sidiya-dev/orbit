@@ -101,21 +101,21 @@ export function computeFuel(real: FuelInput): Fuel {
     water = 'over';
     advice.push({
       key: 'waterOver', severity: 'warning', params: { lastHourMl, drunkMl, needMl },
-      text: `You drank ${L(lastHourMl)} L in the last hour. Kidneys clear about 1 L an hour. Slow down for a while and sip${saltsRecent ? '' : ', and take a salt sachet or eat something salty'}.`,
+      text: `Vous avez bu ${L(lastHourMl)} L en une heure. Les reins en éliminent environ 1 L par heure. Ralentissez un moment, par petites gorgées${saltsRecent ? '' : ', et prenez un sachet de sels ou mangez salé'}.`,
     });
-    penalties.push({ key: 'water', penalty: lastHourMl > 1500 ? 15 : 8, detail: `drinking fast: ${L(lastHourMl)} L in the last hour` });
+    penalties.push({ key: 'water', penalty: lastHourMl > 1500 ? 15 : 8, detail: `boit trop vite : ${L(lastHourMl)} L en une heure` });
   } else if (balanceMl < -1500) {
     water = 'dry';
     advice.push({ key: 'waterDry', severity: 'warning', params: { deficitMl: -balanceMl },
-      text: `You are about ${L(-balanceMl)} L short today. Stop in the shade and drink 500 ml now, then 250 ml every 15 minutes.` });
-    penalties.push({ key: 'water', penalty: 15, detail: `dehydrating: ${L(-balanceMl)} L short` });
+      text: `Il vous manque environ ${L(-balanceMl)} L aujourd’hui. Arrêtez-vous à l’ombre et buvez 500 ml maintenant, puis 250 ml toutes les 15 minutes.` });
+    penalties.push({ key: 'water', penalty: 15, detail: `déshydratation : il manque ${L(-balanceMl)} L` });
   } else if (hours >= 0.75 && (balanceMl < -600 || sinceDrinkMin > everyMin)) {
     water = 'low';
     advice.push({ key: 'waterLow', severity: 'info', params: { sinceDrinkMin, deficitMl: Math.max(0, -balanceMl) },
       text: balanceMl < -600
-        ? `You are ${L(-balanceMl)} L behind. Drink 500 ml.`
-        : `Nothing to drink for ${dur(sinceDrinkMin)}. In this heat, sip every ${everyMin} min.` });
-    penalties.push({ key: 'water', penalty: 5, detail: `water: ${balanceMl < -600 ? L(-balanceMl) + ' L behind' : sinceDrinkMin + ' min since last drink'}` });
+        ? `Vous avez ${L(-balanceMl)} L de retard. Buvez 500 ml.`
+        : `Rien bu depuis ${dur(sinceDrinkMin)}. Par cette chaleur, buvez toutes les ${everyMin} min.` });
+    penalties.push({ key: 'water', penalty: 5, detail: `eau : ${balanceMl < -600 ? L(-balanceMl) + ' L de retard' : sinceDrinkMin + ' min sans boire'}` });
   }
 
   // ── Food ──
@@ -133,24 +133,24 @@ export function computeFuel(real: FuelInput): Fuel {
   const recentFood = i.food.filter((f) => i.now - f.ts < 10 * 60_000).length;
   if (recentFood >= 4) {
     advice.push({ key: 'foodRepeat', severity: 'info', params: { count: recentFood },
-      text: `${recentFood} food entries in the last 10 minutes. If some were extra taps, use Undo.` });
+      text: `${recentFood} repas notés en 10 minutes. Si certains sont des erreurs, utilisez Annuler.` });
   }
   if (eatenKcal > goalKcal * 1.4) {
     food = 'over';
     advice.push({ key: 'foodOver', severity: 'info', params: { eatenKcal, goalKcal },
-      text: `${eatenKcal} kcal logged today, well above today's goal of about ${goalKcal}. Ease off, and check for extra taps.` });
+      text: `${eatenKcal} kcal notées aujourd’hui, bien au-dessus de l’objectif d’environ ${goalKcal}. Levez le pied, et vérifiez les erreurs de saisie.` });
   } else if (hours >= 2 && (sinceMealMin > mealEvery * 1.6 || balanceKcal < -1200)) {
     food = 'empty';
     advice.push({ key: 'foodEmpty', severity: 'warning', params: { sinceMealMin, deficitKcal: -balanceKcal, km: +i.km.toFixed(1) },
-      text: `No food for ${Math.round(sinceMealMin / 60)} h and ${i.km.toFixed(1)} km walked. Eat a full meal before you go on.` });
-    penalties.push({ key: 'food', penalty: 10, detail: `no food for ${Math.round(sinceMealMin / 60)} h` });
+      text: `Rien mangé depuis ${Math.round(sinceMealMin / 60)} h et ${i.km.toFixed(1)} km marchés. Prenez un vrai repas avant de repartir.` });
+    penalties.push({ key: 'food', penalty: 10, detail: `rien mangé depuis ${Math.round(sinceMealMin / 60)} h` });
   } else if (hours >= 2 && (sinceMealMin > mealEvery || balanceKcal < -600)) {
     food = 'low';
     advice.push({ key: 'foodLow', severity: 'info', params: { sinceMealMin, km: +i.km.toFixed(1) },
       text: i.fatigue >= 0.5
-        ? `You look tired and last ate ${Math.round(sinceMealMin / 60)} h ago. Have a snack now.`
-        : `${i.km.toFixed(1)} km today, last food ${Math.round(sinceMealMin / 60)} h ago. Time for a snack.` });
-    penalties.push({ key: 'food', penalty: 4, detail: `${Math.round(sinceMealMin / 60)} h since last food` });
+        ? `Vous semblez fatigué et votre dernier repas date de ${Math.round(sinceMealMin / 60)} h. Prenez un en-cas maintenant.`
+        : `${i.km.toFixed(1)} km aujourd’hui, dernier repas il y a ${Math.round(sinceMealMin / 60)} h. C’est l’heure d’un en-cas.` });
+    penalties.push({ key: 'food', penalty: 4, detail: `${Math.round(sinceMealMin / 60)} h sans manger` });
   }
 
   return {

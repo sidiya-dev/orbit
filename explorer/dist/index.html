@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ece3cf">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>ORBIT · Field</title>
+  <title>ORBIT · Terrain</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon.svg">
@@ -38,41 +38,41 @@
     <div class="start-inner">
       <p class="eyebrow">Mission · Seul dans le Namib</p>
       <h1 class="wordmark">ORBIT</h1>
-      <p class="lede">Field assistant for 121 days alone in the desert. It watches the heat, your gear and you, so you can keep your head in the mission.</p>
+      <p class="lede">L'assistant de terrain pour 121 jours seul dans le désert. Il surveille la chaleur, votre matériel et vous, pour que vous gardiez la tête dans la mission.</p>
       <dl class="card-facts">
-        <div><dt>Base camp</dt><dd class="mono">24.727°S 15.340°E</dd></div>
-        <div><dt>Season</dt><dd>Austral summer</dd></div>
-        <div><dt>Link</dt><dd>Base station, live</dd></div>
+        <div><dt>Camp de base</dt><dd class="mono">24.727°S 15.340°E</dd></div>
+        <div><dt>Saison</dt><dd>Été austral</dd></div>
+        <div><dt>Liaison</dt><dd>La base, en direct</dd></div>
       </dl>
-      <button id="start-btn" class="btn-big">Start the day</button>
-      <p class="fine">ORBIT will ask for motion, location and microphone access.</p>
+      <button id="start-btn" class="btn-big">Commencer la journée</button>
+      <p class="fine">ORBIT va demander l'accès aux mouvements, à la position et au micro.</p>
     </div>
   </section>
 
   <!-- Hidden reaction test -->
   <section id="reaction" class="screen-full reaction" hidden>
-    <p class="eyebrow">Quick check</p>
-    <p id="reaction-msg" class="reaction-msg">Tap the sun as soon as it rises</p>
-    <button id="reaction-target" class="reaction-target" hidden aria-label="Tap now"><svg><use href="#i-sun"/></svg></button>
+    <p class="eyebrow">Petit test</p>
+    <p id="reaction-msg" class="reaction-msg">Touchez le soleil dès qu'il se lève</p>
+    <button id="reaction-target" class="reaction-target" hidden aria-label="Touchez maintenant"><svg><use href="#i-sun"/></svg></button>
   </section>
 
   <!-- Pairing: only Stéphane's phone may talk to the base station -->
   <section id="pair" class="screen-full pair" hidden aria-labelledby="pair-title">
-    <p class="eyebrow">First time on this phone</p>
-    <h1 id="pair-title">Pair this phone</h1>
-    <p class="pair-how">On the base station, press <b>Pair a phone</b> and scan the code with this phone's camera.</p>
-    <p class="pair-how">Or type the explorer key here:</p>
+    <p class="eyebrow">Première fois sur ce téléphone</p>
+    <h1 id="pair-title">Appairer ce téléphone</h1>
+    <p class="pair-how">Sur la base, appuyez sur <b>Appairer un téléphone</b> et scannez le code avec l'appareil photo de ce téléphone.</p>
+    <p class="pair-how">Ou tapez la clé de l'explorateur ici :</p>
     <form id="pair-form" autocomplete="off">
-      <input id="pair-input" class="pair-input mono" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Explorer key" placeholder="explorer key">
+      <input id="pair-input" class="pair-input mono" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Clé de l'explorateur" placeholder="clé de l'explorateur">
       <p id="pair-error" class="pair-error" role="alert"></p>
-      <button class="btn-big" type="submit">Pair</button>
+      <button class="btn-big" type="submit">Appairer</button>
     </form>
   </section>
 
   <!-- SOS waiting for signal -->
   <div id="radio" class="radio-sheet" role="dialog" aria-modal="true" aria-labelledby="radio-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="radio-h">VHF radio</h2><button id="radio-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="radio-h">Radio VHF</h2><button id="radio-close" class="chip">Fermer</button></div>
       <svg class="radio-art" viewBox="0 0 240 200" aria-hidden="true">
         <path class="ant" d="M58 62L40 4"/><circle class="ant-tip" cx="40" cy="4" r="4"/>
         <rect class="body" x="20" y="60" width="200" height="130" rx="14"/>
@@ -85,18 +85,18 @@
         <circle id="radio-led" class="led" cx="203" cy="72" r="3.5"/>
       </svg>
       <div class="radio-eq" id="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p id="radio-now" class="radio-now">Off</p>
+      <p id="radio-now" class="radio-now">Éteinte</p>
       <div class="radio-st">
-        <button class="btn" data-station="news">News</button>
-        <button class="btn" data-station="music">Music</button>
-        <button class="btn" id="radio-off">Off</button>
+        <button class="btn" data-station="news">Infos</button>
+        <button class="btn" data-station="music">Musique</button>
+        <button class="btn" id="radio-off">Éteindre</button>
       </div>
       <p id="radio-batt" class="fine radio-batt"></p>
     </div>
   </div>
   <div id="lamp" class="radio-sheet lamp-sheet" role="dialog" aria-modal="true" aria-labelledby="lamp-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="lamp-h">Headlamp</h2><button id="lamp-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="lamp-h">Lampe frontale</h2><button id="lamp-close" class="chip">Fermer</button></div>
       <svg class="lamp-art" viewBox="0 0 260 170" aria-hidden="true">
         <defs><linearGradient id="beam" x1="0" x2="1"><stop offset="0" class="b0"/><stop offset="1" class="b1"/></linearGradient></defs>
         <path id="lamp-beam" class="beam" d="M118 70L258 6V164L118 100z" fill="url(#beam)"/>
@@ -107,20 +107,20 @@
         <circle class="lens-in" cx="114" cy="85" r="7"/>
         <rect class="btn-top" x="92" y="51" width="18" height="8" rx="3"/>
       </svg>
-      <p id="lamp-now" class="radio-now">Off</p>
+      <p id="lamp-now" class="radio-now">Éteinte</p>
       <div class="radio-st">
-        <button class="btn" data-lmode="low">Low</button>
-        <button class="btn" data-lmode="high">High</button>
-        <button class="btn" data-lmode="red">Red</button>
-        <button class="btn" id="lamp-off">Off</button>
+        <button class="btn" data-lmode="low">Faible</button>
+        <button class="btn" data-lmode="high">Fort</button>
+        <button class="btn" data-lmode="red">Rouge</button>
+        <button class="btn" id="lamp-off">Éteindre</button>
       </div>
-      <label class="lamp-screen"><input type="checkbox" id="lamp-screen"> Use the phone screen as the light</label>
+      <label class="lamp-screen"><input type="checkbox" id="lamp-screen"> Utiliser l'écran du téléphone comme lampe</label>
       <p id="lamp-batt" class="fine radio-batt"></p>
     </div>
   </div>
   <div id="sat" class="radio-sheet sat-sheet" role="dialog" aria-modal="true" aria-labelledby="sat-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="sat-h">Satellite phone</h2><button id="sat-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="sat-h">Téléphone satellite</h2><button id="sat-close" class="chip">Fermer</button></div>
       <div class="sat-head">
         <svg class="sat-art" viewBox="0 0 120 200" aria-hidden="true">
           <rect class="ant" x="70" y="4" width="16" height="72" rx="7"/>
@@ -130,125 +130,125 @@
           <g class="keys"><rect x="34" y="124" width="14" height="10" rx="2"/><rect x="52" y="124" width="14" height="10" rx="2"/><rect x="70" y="124" width="14" height="10" rx="2"/><rect x="34" y="140" width="14" height="10" rx="2"/><rect x="52" y="140" width="14" height="10" rx="2"/><rect x="70" y="140" width="14" height="10" rx="2"/><rect x="34" y="156" width="14" height="10" rx="2"/><rect x="52" y="156" width="14" height="10" rx="2"/><rect x="70" y="156" width="14" height="10" rx="2"/><rect x="34" y="172" width="14" height="10" rx="2"/><rect x="52" y="172" width="14" height="10" rx="2"/><rect x="70" y="172" width="14" height="10" rx="2"/></g>
         </svg>
         <div class="sat-info">
-          <p id="sat-sig" class="sat-sig">Ready</p>
+          <p id="sat-sig" class="sat-sig">Prêt</p>
           <p id="sat-call-t" class="sat-call-t mono"></p>
-          <button id="sat-call" class="btn btn-ink">Call Base Station</button>
+          <button id="sat-call" class="btn btn-ink">Appeler la base</button>
           <p id="sat-batt" class="fine"></p>
         </div>
       </div>
-      <h3 class="sub">Messages with Base Station</h3>
+      <h3 class="sub">Messages avec la base</h3>
       <ul id="sat-msgs" class="sat-msgs"></ul>
       <div class="sat-quick">
-        <button class="chip" data-satq="All good here.">All good</button>
-        <button class="chip" data-satq="Heading back to camp.">Heading back</button>
-        <button class="chip" data-satq="I need water.">Need water</button>
-        <button class="chip" data-satq="I need help.">Need help</button>
+        <button class="chip" data-satq="Tout va bien ici.">Tout va bien</button>
+        <button class="chip" data-satq="Je rentre au camp.">Je rentre</button>
+        <button class="chip" data-satq="J'ai besoin d'eau.">Besoin d'eau</button>
+        <button class="chip" data-satq="J'ai besoin d'aide.">Besoin d'aide</button>
       </div>
-      <form id="sat-form" class="sat-form"><input id="sat-text" maxlength="300" placeholder="Write to Base Station" autocomplete="off"><button class="btn">Send</button></form>
-      <p class="fine">Each message uses 1% of the battery. A call uses about 4 W.</p>
+      <form id="sat-form" class="sat-form"><input id="sat-text" maxlength="300" placeholder="Écrire à la base" autocomplete="off"><button class="btn">Envoyer</button></form>
+      <p class="fine">Chaque message use 1 % de la batterie. Un appel consomme environ 4 W.</p>
     </div>
   </div>
   <div id="bcn" class="radio-sheet bcn-sheet" role="dialog" aria-modal="true" aria-labelledby="bcn-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="bcn-h">GPS distress beacon</h2><button id="bcn-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="bcn-h">Balise de détresse GPS</h2><button id="bcn-close" class="chip">Fermer</button></div>
       <svg class="bcn-art" viewBox="0 0 160 220" aria-hidden="true">
         <rect class="ant" x="66" y="6" width="28" height="48" rx="10"/>
         <rect class="body" x="30" y="44" width="100" height="168" rx="18"/>
         <circle id="bcn-strobe" class="strobe" cx="80" cy="74" r="12"/>
         <rect class="window" x="46" y="96" width="68" height="30" rx="4"/>
-        <text id="bcn-win" class="win-t" x="80" y="116" text-anchor="middle">READY</text>
+        <text id="bcn-win" class="win-t" x="80" y="116" text-anchor="middle">PRÊTE</text>
         <rect class="btn-sos" x="56" y="144" width="48" height="48" rx="10"/>
         <text class="sos-t" x="80" y="174" text-anchor="middle">SOS</text>
         <rect id="bcn-cover" class="cover" x="50" y="138" width="60" height="60" rx="12"/>
       </svg>
-      <p id="bcn-state" class="radio-now">Ready · cover closed</p>
-      <p id="bcn-info" class="fine bcn-info">Use only if your life is in danger and nothing else works. Rescue comes to your position.</p>
+      <p id="bcn-state" class="radio-now">Prête · capot fermé</p>
+      <p id="bcn-info" class="fine bcn-info">Seulement si votre vie est en danger et que rien d'autre ne marche. Les secours viennent à votre position.</p>
       <div class="radio-st" id="bcn-ready">
-        <button class="btn" id="bcn-test">Self-test</button>
-        <button class="btn" id="bcn-cover-btn">Open cover</button>
+        <button class="btn" id="bcn-test">Autotest</button>
+        <button class="btn" id="bcn-cover-btn">Ouvrir le capot</button>
       </div>
       <div class="bcn-arm" id="bcn-arm" hidden>
-        <button id="bcn-hold" class="bcn-hold"><span>Hold 3 s to send distress</span><i id="bcn-prog"></i></button>
-        <button class="chip" id="bcn-cancel">Close cover</button>
+        <button id="bcn-hold" class="bcn-hold"><span>Maintenir 3 s pour lancer la détresse</span><i id="bcn-prog"></i></button>
+        <button class="chip" id="bcn-cancel">Refermer le capot</button>
       </div>
       <div class="radio-st" id="bcn-on" hidden>
-        <button class="btn" id="bcn-off">Switch off (false alarm)</button>
+        <button class="btn" id="bcn-off">Éteindre (fausse alerte)</button>
       </div>
       <p id="bcn-batt" class="fine radio-batt"></p>
     </div>
   </div>
   <div id="rmt" class="radio-sheet rmt-sheet" role="dialog" aria-modal="true" aria-labelledby="rmt-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="rmt-h">QrX16 remote</h2><button id="rmt-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="rmt-h">Télécommande QrX16</h2><button id="rmt-close" class="chip">Fermer</button></div>
       <svg class="rmt-art" viewBox="0 0 220 170" aria-hidden="true">
         <rect class="ant" x="160" y="4" width="8" height="40" rx="3"/>
         <circle id="rmt-led" class="led" cx="164" cy="8" r="4"/>
         <rect class="body" x="10" y="36" width="200" height="126" rx="26"/>
         <rect class="screen" x="60" y="50" width="100" height="46" rx="4"/>
         <text id="rmt-l1" class="scr-t" x="110" y="69" text-anchor="middle">QrX16</text>
-        <text id="rmt-l2" class="scr-t sm" x="110" y="86" text-anchor="middle">LINK…</text>
+        <text id="rmt-l2" class="scr-t sm" x="110" y="86" text-anchor="middle">LIAISON…</text>
         <circle class="stick" cx="48" cy="122" r="22"/><circle class="knob" cx="48" cy="122" r="10"/>
         <circle class="stick" cx="172" cy="122" r="22"/><circle class="knob" cx="172" cy="122" r="10"/>
         <rect class="stop" x="94" y="110" width="32" height="24" rx="5"/>
       </svg>
-      <p id="rmt-state" class="radio-now">Connecting to QrX16…</p>
+      <p id="rmt-state" class="radio-now">Connexion à QrX16…</p>
       <div class="rmt-grid">
-        <button class="btn" data-rmt="come">Come to me</button>
-        <button class="btn" data-rmt="camp">Back to camp</button>
+        <button class="btn" data-rmt="come">Viens à moi</button>
+        <button class="btn" data-rmt="camp">Retour au camp</button>
         <button class="btn rmt-stop" data-rmt="stop">Stop</button>
-        <button class="btn" data-rmt="horn">Horn and lights</button>
+        <button class="btn" data-rmt="horn">Klaxon et phares</button>
       </div>
-      <p id="rmt-info" class="fine bcn-info">Range 5 km. Use it to bring the rover's cargo to you, or send it home.</p>
+      <p id="rmt-info" class="fine bcn-info">Portée 5 km. Pour faire venir le chargement du rover jusqu'à vous, ou le renvoyer au camp.</p>
       <p id="rmt-batt" class="fine radio-batt"></p>
     </div>
   </div>
   <div id="hrs" class="radio-sheet hrs-sheet" role="dialog" aria-modal="true" aria-labelledby="hrs-h" hidden>
     <div class="radio-card">
-      <div class="radio-top"><h2 id="hrs-h">Heart-rate strap</h2><button id="hrs-close" class="chip">Close</button></div>
+      <div class="radio-top"><h2 id="hrs-h">Ceinture cardio</h2><button id="hrs-close" class="chip">Fermer</button></div>
       <svg class="hrs-art" viewBox="0 0 240 90" aria-hidden="true">
         <path class="band" d="M6 52 C40 30 80 26 120 26 C160 26 200 30 234 52 L234 66 C200 46 160 42 120 42 C80 42 40 46 6 66 Z"/>
         <rect class="pod" x="84" y="18" width="72" height="34" rx="12"/>
         <path id="hrs-heart" class="heart" d="M120 46 l-11 -11 a6.5 6.5 0 0 1 11 -7 a6.5 6.5 0 0 1 11 7 z"/>
       </svg>
       <div class="hrs-read"><b id="hrs-bpm" class="mono">--</b><small>bpm</small></div>
-      <p id="hrs-zone" class="radio-now">Not worn</p>
+      <p id="hrs-zone" class="radio-now">Non portée</p>
       <svg id="hrs-graph" class="hrs-graph" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><polyline id="hrs-line" points=""/></svg>
-      <p id="hrs-info" class="fine bcn-info">Put the strap on below the chest, against the skin. Base station sees your pulse while you wear it.</p>
+      <p id="hrs-info" class="fine bcn-info">Placez la ceinture sous la poitrine, contre la peau. La base voit votre pouls tant que vous la portez.</p>
       <div class="radio-st">
-        <button class="btn" id="hrs-wear">Put it on</button>
-        <button class="btn" id="hrs-bt">Pair a Bluetooth strap</button>
+        <button class="btn" id="hrs-wear">La mettre</button>
+        <button class="btn" id="hrs-bt">Appairer une ceinture Bluetooth</button>
       </div>
       <p id="hrs-batt" class="fine radio-batt"></p>
     </div>
   </div>
-  <div id="torch" class="torch" hidden><span>Tap to close the light</span></div>
+  <div id="torch" class="torch" hidden><span>Touchez pour éteindre la lumière</span></div>
   <div id="sos-wait" class="sos-wait" role="alert" hidden>
-    <strong>SOS saved, no signal yet</strong>
-    <span>Retrying every 10 seconds. Stay where you are, in the shade.</span>
-    <a id="sos-sms" class="btn-big" hidden>Send SOS by text message</a>
+    <strong>SOS enregistré, pas encore de réseau</strong>
+    <span>Nouvel essai toutes les 10 secondes. Restez où vous êtes, à l'ombre.</span>
+    <a id="sos-sms" class="btn-big" hidden>Envoyer le SOS par SMS</a>
   </div>
 
   <!-- « Ça va ? » check-in -->
   <section id="prompt" class="screen-full prompt" hidden role="alertdialog" aria-labelledby="prompt-title">
-    <p class="eyebrow">Base station asks</p>
-    <h1 id="prompt-title"><span>Stéphane,</span><em data-t="askTitle">are you OK?</em></h1>
+    <p class="eyebrow">La base demande</p>
+    <h1 id="prompt-title"><span>Stéphane,</span><em data-t="askTitle">ça va ?</em></h1>
     <p id="prompt-timer" class="prompt-timer"></p>
-    <button id="prompt-ok" class="btn-big btn-answer" data-t="askBtn">I'm OK</button>
-    <p class="fine" data-t="askHint">Or say "I'm OK" out loud.</p>
+    <button id="prompt-ok" class="btn-big btn-answer" data-t="askBtn">Ça va</button>
+    <p class="fine" data-t="askHint">Ou dites « ça va » à voix haute.</p>
     <p id="prompt-heard" class="fine heard"></p>
   </section>
 
   <!-- Rescue: from "rover sent" to "safe at camp" -->
   <section id="rescue" class="screen-full rescue" hidden role="alertdialog" aria-labelledby="rescue-title">
-    <p id="rescue-step" class="eyebrow">Rescue · step 1 of 3</p>
-    <h1 id="rescue-title">QrX16 is coming</h1>
+    <p id="rescue-step" class="eyebrow">Secours · étape 1 sur 3</p>
+    <h1 id="rescue-title">QrX16 arrive</h1>
     <div class="rescue-meter">
       <b id="rescue-dist" class="mono">--</b>
-      <span id="rescue-dist-label">to you</span>
+      <span id="rescue-dist-label">jusqu'à vous</span>
     </div>
     <ul id="rescue-steps" class="rescue-list ruled"></ul>
-    <button id="rescue-action" class="btn-big" hidden>Take me to camp</button>
-    <button id="rescue-secondary" class="btn rescue-secondary" hidden>I'm OK, cancel the rescue</button>
+    <button id="rescue-action" class="btn-big" hidden>Ramène-moi au camp</button>
+    <button id="rescue-secondary" class="btn rescue-secondary" hidden>Ça va, annuler les secours</button>
   </section>
 
   <!-- Main app -->
@@ -258,11 +258,11 @@
         <span id="score" class="num">--</span><span class="of">/100</span>
       </div>
       <div class="status-text">
-        <span class="eyebrow">Vigilance <i id="conn" class="conn off" title="Link to base station"></i></span>
-        <strong id="status-title">Ready</strong>
-        <span id="status-sub">Waiting for first reading</span>
+        <span class="eyebrow">Vigilance <i id="conn" class="conn off" title="Liaison avec la base"></i></span>
+        <strong id="status-title">Prêt</strong>
+        <span id="status-sub">En attente de la première mesure</span>
       </div>
-      <button id="night-btn" class="icon-btn" aria-label="Red night mode"><svg><use href="#i-moon"/></svg></button>
+      <button id="night-btn" class="icon-btn" aria-label="Mode nuit rouge"><svg><use href="#i-moon"/></svg></button>
       <div id="score-bar" class="score-bar" aria-hidden="true"></div>
     </header>
 
@@ -273,7 +273,7 @@
       <section id="tab-cockpit" class="tab">
         <div id="mission" class="mission" hidden>
           <svg class="ms-ic" viewBox="0 0 24 24" aria-hidden="true"><g class="ms-sun-ic"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g><g class="ms-moon-ic"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></g></svg>
-          <div class="ms-day">Day <span id="ms-day">1</span> <small>of 121</small></div>
+          <div class="ms-day">Jour <span id="ms-day">1</span> <small>sur 121</small></div>
           <div id="ms-clock" class="ms-clock">--:--</div>
           <div id="ms-sub" class="ms-sub"></div>
           <div id="ms-sun" class="ms-sun"></div>
@@ -281,76 +281,76 @@
         </div>
         <div id="verdict" class="verdict">
           <div class="verdict-head">
-            <div><span class="eyebrow">Today's trip</span><p id="verdict-sub" class="verdict-sub"></p></div>
+            <div><span class="eyebrow">La sortie du jour</span><p id="verdict-sub" class="verdict-sub"></p></div>
             <strong id="verdict-word" class="stamp">…</strong>
           </div>
           <ul id="verdict-reasons" class="ruled"></ul>
-          <button id="verdict-pack" class="btn verdict-pack" hidden>Open the pack list</button>
+          <button id="verdict-pack" class="btn verdict-pack" hidden>Ouvrir la liste du sac</button>
         </div>
 
         <div class="wx">
           <div><b id="wx-temp" class="mono">--</b><small>Air °C</small></div>
-          <div><b id="wx-hi" class="mono">--</b><small>Feels °C</small></div>
-          <div><b id="wx-rh" class="mono">--</b><small>Humidity %</small></div>
-          <div><b id="wx-wind" class="mono">--</b><small>Wind km/h</small></div>
+          <div><b id="wx-hi" class="mono">--</b><small>Ressenti °C</small></div>
+          <div><b id="wx-rh" class="mono">--</b><small>Humidité %</small></div>
+          <div><b id="wx-wind" class="mono">--</b><small>Vent km/h</small></div>
         </div>
         <div id="storm" class="storm" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17.5 15"/><path d="M12.5 12l-2.5 4h3l-2 4"/></svg><div><b id="storm-t"></b><span id="storm-d"></span></div></div>
 
         <section id="inbound" class="inbound" aria-live="polite" hidden></section>
-        <section class="robots-live"><span class="eyebrow">Your robots, live</span><div id="robots-live"></div></section>
+        <section class="robots-live"><span class="eyebrow">Vos robots, en direct</span><div id="robots-live"></div></section>
         <section class="camp-card" aria-live="polite">
           <svg id="camp-arrow" class="camp-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 17-6-4-6 4z"/></svg>
           <div class="camp-text">
-            <span class="eyebrow">Base camp</span>
+            <span class="eyebrow">Camp de base</span>
             <strong id="camp-dist" class="mono">--</strong>
-            <span id="camp-dir" class="fine">Waiting for GPS</span>
+            <span id="camp-dir" class="fine">En attente du GPS</span>
           </div>
-          <button id="camp-here" class="chip">I'm at camp</button>
+          <button id="camp-here" class="chip">Je suis au camp</button>
         </section>
 
         <section class="why" aria-labelledby="why-h">
-          <h3 id="why-h" class="sub">Why my score is <span id="why-score">--</span></h3>
-          <ul id="why-now" class="why-list"><li class="muted">Nothing is lowering it.</li></ul>
-          <p class="fine why-h2">Recent changes</p>
-          <ul id="why-log" class="why-log"><li class="muted">No change yet.</li></ul>
+          <h3 id="why-h" class="sub">Pourquoi mon score est à <span id="why-score">--</span></h3>
+          <ul id="why-now" class="why-list"><li class="muted">Rien ne le fait baisser.</li></ul>
+          <p class="fine why-h2">Changements récents</p>
+          <ul id="why-log" class="why-log"><li class="muted">Aucun changement pour l'instant.</li></ul>
         </section>
 
         <div class="map-frame">
           <div id="map" class="map"></div>
-          <span class="map-scale mono">NAMIB · SECTOR 7</span>
+          <span class="map-scale mono">NAMIB · SECTEUR 7</span>
         </div>
-        <ul class="map-legend" aria-label="Map legend">
-          <li><span class="pin pin-sm me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>You</li>
-          <li><span class="pin pin-sm"><svg viewBox="0 0 24 24"><path d="M2 20h20M12 4L3 20M12 4l9 16M12 13l-3 7M12 13l3 7"/></svg></span>Base camp</li>
-          <li><span class="pin pin-sm"><svg viewBox="0 0 24 24"><path d="M4 5h16M12 5v3"/><path d="M6 13c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5-2.2 3.5-5 3.5-5-1-5-3.5z"/><path d="M16 12.5h5M21 10.5v4M8 19.5h8M10 17v2.5M14 17v2.5"/></svg></span>Helicopter zone</li>
-          <li><span class="pin pin-sm robot"><svg viewBox="0 0 24 24"><path d="M4 9h16v6H4zM12 9V5.5M10 5.5h4"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg></span>QrX16 rover</li>
+        <ul class="map-legend" aria-label="Légende de la carte">
+          <li><span class="pin pin-sm me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>Vous</li>
+          <li><span class="pin pin-sm"><svg viewBox="0 0 24 24"><path d="M2 20h20M12 4L3 20M12 4l9 16M12 13l-3 7M12 13l3 7"/></svg></span>Camp de base</li>
+          <li><span class="pin pin-sm"><svg viewBox="0 0 24 24"><path d="M4 5h16M12 5v3"/><path d="M6 13c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5-2.2 3.5-5 3.5-5-1-5-3.5z"/><path d="M16 12.5h5M21 10.5v4M8 19.5h8M10 17v2.5M14 17v2.5"/></svg></span>Zone hélicoptère</li>
+          <li><span class="pin pin-sm robot"><svg viewBox="0 0 24 24"><path d="M4 9h16v6H4zM12 9V5.5M10 5.5h4"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg></span>Rover QrX16</li>
         </ul>
 
         <section class="fuel" id="fuel" aria-labelledby="fuel-h">
-          <h3 id="fuel-h" class="sub">Water &amp; food today</h3>
+          <h3 id="fuel-h" class="sub">Eau et nourriture du jour</h3>
           <div class="fuel-line" id="fw">
             <div class="fuel-head"><svg class="fuel-ic"><use href="#i-drop"/></svg>
-              <span class="fuel-num mono"><b id="fw-drunk">0.0</b> / <span id="fw-goal">0.0</span> L goal</span>
+              <span class="fuel-num mono"><b id="fw-drunk">0.0</b> / <span id="fw-goal">0,0</span> L objectif</span>
               <span id="fw-tag" class="fuel-tag">OK</span></div>
-            <div class="fuel-bar"><i id="fw-bar"></i><span id="fw-mark" title="What your body has used so far"></span></div>
+            <div class="fuel-bar"><i id="fw-bar"></i><span id="fw-mark" title="Ce que votre corps a déjà utilisé"></span></div>
             <p id="fw-note" class="fine"></p>
             <div class="fuel-btns">
               <button class="chip" data-in="water" data-amt="250">+250 ml</button>
               <button class="chip" data-in="water" data-amt="500">+500 ml</button>
               <button class="chip" data-in="water" data-amt="1000">+1 L</button>
-              <button class="chip" data-in="salts" data-amt="1">Salts</button>
+              <button class="chip" data-in="salts" data-amt="1">Sels</button>
             </div>
           </div>
           <div class="fuel-line" id="ff">
             <div class="fuel-head"><svg class="fuel-ic"><use href="#i-pack"/></svg>
-              <span class="fuel-num mono"><b id="ff-eaten">0</b> / <span id="ff-goal">0</span> kcal goal</span>
+              <span class="fuel-num mono"><b id="ff-eaten">0</b> / <span id="ff-goal">0</span> kcal objectif</span>
               <span id="ff-tag" class="fuel-tag">OK</span></div>
             <div class="fuel-bar"><i id="ff-bar"></i><span id="ff-mark"></span></div>
             <p id="ff-note" class="fine"></p>
             <div class="fuel-btns">
-              <button class="chip" data-in="food" data-amt="250">Snack</button>
-              <button class="chip" data-in="food" data-amt="700">Meal</button>
-              <button class="chip chip-quiet" id="fuel-undo">Undo last</button>
+              <button class="chip" data-in="food" data-amt="250">En-cas</button>
+              <button class="chip" data-in="food" data-amt="700">Repas</button>
+              <button class="chip chip-quiet" id="fuel-undo">Annuler le dernier</button>
             </div>
           </div>
           <p id="fuel-advice" class="fuel-advice" hidden></p>
@@ -358,100 +358,100 @@
         </section>
 
         <div class="row">
-          <button id="test-btn" class="btn"><svg><use href="#i-sun"/></svg>Reaction check</button>
+          <button id="test-btn" class="btn"><svg><use href="#i-sun"/></svg>Test de réaction</button>
         </div>
       </section>
 
       <!-- PACK -->
       <section id="tab-pack" class="tab" hidden>
         <section class="sup" aria-labelledby="sup-h">
-          <h3 id="sup-h" class="sub">Supplies</h3>
+          <h3 id="sup-h" class="sub">Réserves</h3>
           <div class="sup-stats">
-            <div><b id="ss-stamina" class="mono">--</b><small>Stamina</small></div>
-            <div><b id="ss-water" class="mono">--</b><small>Days of water</small></div>
-            <div><b id="ss-food" class="mono">--</b><small>Days of food</small></div>
-            <div><b id="ss-fire" class="mono">--</b><small>Fire</small></div>
+            <div><b id="ss-stamina" class="mono">--</b><small>Endurance</small></div>
+            <div><b id="ss-water" class="mono">--</b><small>Jours d'eau</small></div>
+            <div><b id="ss-food" class="mono">--</b><small>Jours de vivres</small></div>
+            <div><b id="ss-fire" class="mono">--</b><small>Feu</small></div>
           </div>
           <div id="outlook" class="outlook"></div>
           <ul id="sup-scen" class="sup-scen"></ul>
         </section>
         <div class="pack-head">
           <div>
-            <span class="eyebrow">Pack for the trip</span>
-            <h2 id="trip-name">Trip</h2>
+            <span class="eyebrow">Le sac pour la sortie</span>
+            <h2 id="trip-name">Sortie</h2>
             <p id="pack-progress" class="muted"></p>
           </div>
-          <button id="scan-btn" class="btn btn-ink"><svg><use href="#i-camera"/></svg>Scan</button>
+          <button id="scan-btn" class="btn btn-ink"><svg><use href="#i-camera"/></svg>Scanner</button>
         </div>
         <div id="scanner" class="scanner" hidden>
           <div class="viewfinder"><video id="scan-video" playsinline muted></video></div>
-          <p class="fine">Point at an ORBIT tag</p>
-          <button id="scan-close" class="btn">Close camera</button>
+          <p class="fine">Visez une étiquette ORBIT</p>
+          <button id="scan-close" class="btn">Fermer la caméra</button>
         </div>
         <form id="manual-form" class="manual">
-          <input id="manual-code" placeholder="Type a tag, e.g. ORBIT-WATER" autocomplete="off" autocapitalize="characters">
-          <button class="btn">Check</button>
+          <input id="manual-code" placeholder="Tapez une étiquette, ex. ORBIT-WATER" autocomplete="off" autocapitalize="characters">
+          <button class="btn">Vérifier</button>
         </form>
         <div id="cats" class="cats"></div>
-        <button id="sup-refill" class="btn">Refill pack from camp</button>
-        <h3 class="sub">Water sources</h3>
+        <button id="sup-refill" class="btn">Remplir le sac au camp</button>
+        <h3 class="sub">Points d'eau</h3>
         <ul id="sup-src" class="sup-list"></ul>
         <ul id="blockers" class="blockers"></ul>
-        <button id="depart-btn" class="btn-big" disabled>Departure locked</button>
+        <button id="depart-btn" class="btn-big" disabled>Départ bloqué</button>
       </section>
 
       <!-- TASKS -->
       <section id="tab-tasks" class="tab" hidden>
-        <span class="eyebrow">Camp routines</span>
-        <h2 class="h">Today at base</h2>
+        <span class="eyebrow">Routines du camp</span>
+        <h2 class="h">Aujourd'hui au camp</h2>
         <ul id="task-list" class="task-list"></ul>
       </section>
 
       <!-- ME -->
       <section id="tab-me" class="tab" hidden>
-        <span class="eyebrow">Body log</span>
-        <h2 class="h">My signals</h2>
+        <span class="eyebrow">Journal du corps</span>
+        <h2 class="h">Mes signaux</h2>
         <div class="hr-card">
           <div class="hr-read">
             <svg class="ic hr-icon" viewBox="0 0 24 24"><use href="#i-heart"/></svg>
             <b id="v-hr" class="mono">--</b><small id="v-hr-u">bpm</small>
           </div>
           <div class="hr-side">
-            <span id="hr-status" class="fine">No strap connected</span>
-            <button id="hr-btn" class="btn">Connect strap</button>
+            <span id="hr-status" class="fine">Aucune ceinture connectée</span>
+            <button id="hr-btn" class="btn">Connecter la ceinture</button>
           </div>
         </div>
         <div class="vitals">
-          <div><b id="v-cadence" class="mono">--</b><small>Steps / min</small></div>
-          <div><b id="v-gait" class="mono">--</b><small>Gait irregularity</small></div>
-          <div><b id="v-reaction" class="mono">--</b><small>Reaction ms</small></div>
-          <div><b id="v-battery" class="mono">--</b><small>Phone battery</small></div>
-          <div><b id="v-queued" class="mono">0</b><small>Waiting offline</small></div>
-          <div><b id="v-sent" class="mono">0</b><small>Readings sent</small></div>
+          <div><b id="v-cadence" class="mono">--</b><small>Pas / min</small></div>
+          <div><b id="v-gait" class="mono">--</b><small>Irrégularité de la marche</small></div>
+          <div><b id="v-reaction" class="mono">--</b><small>Réaction ms</small></div>
+          <div><b id="v-battery" class="mono">--</b><small>Batterie du téléphone</small></div>
+          <div><b id="v-queued" class="mono">0</b><small>En attente hors ligne</small></div>
+          <div><b id="v-sent" class="mono">0</b><small>Mesures envoyées</small></div>
         </div>
-        <h3 class="sub">What lowered my score</h3>
-        <ul id="factors" class="factors"><li class="muted">Nothing. All signals normal.</li></ul>
-        <h3 class="sub">Settings</h3>
-        <label class="toggle"><input id="set-demo" type="checkbox" checked><span>Place me near the Namib camp (demo)</span></label>
-        <label class="toggle"><input id="set-voice" type="checkbox" checked><span>Read alerts out loud</span></label>
-        <div class="lang-row"><span>Voice language</span>
-          <div class="seg" role="radiogroup" aria-label="Voice language">
+        <h3 class="sub">Ce qui a fait baisser mon score</h3>
+        <ul id="factors" class="factors"><li class="muted">Rien. Tous les signaux sont normaux.</li></ul>
+        <h3 class="sub">Réglages</h3>
+        <label class="toggle"><input id="set-demo" type="checkbox" checked><span>Me placer près du camp du Namib (démo)</span></label>
+        <label class="toggle"><input id="set-voice" type="checkbox" checked><span>Lire les alertes à voix haute</span></label>
+        <div class="lang-row"><span>Langue de la voix</span>
+          <div class="seg" role="radiogroup" aria-label="Langue de la voix">
             <button type="button" data-lang="fr" role="radio">Français</button><button type="button" data-lang="en" role="radio">English</button>
           </div></div>
-        <button type="button" id="voice-test" class="btn-line">Test the voice</button>
+        <button type="button" id="voice-test" class="btn-line">Tester la voix</button>
         <p id="voice-name" class="fine"></p>
         <p id="sensor-note" class="fine"></p>
-        <p class="fine"><a href="/qr.html" target="_blank">Print the gear tags</a></p>
+        <p class="fine"><a href="/qr.html" target="_blank">Imprimer les étiquettes du matériel</a></p>
       </section>
     </main>
 
-    <button id="sos-btn" class="sos" aria-label="Hold two seconds for SOS"><span>SOS</span><small>hold</small></button>
+    <button id="sos-btn" class="sos" aria-label="Maintenir deux secondes pour le SOS"><span>SOS</span><small>maintenir</small></button>
 
     <nav class="tabbar">
       <button data-tab="cockpit" class="active"><svg><use href="#i-compass"/></svg><span>Cockpit</span></button>
-      <button data-tab="pack"><svg><use href="#i-pack"/></svg><span>Pack</span></button>
+      <button data-tab="pack"><svg><use href="#i-pack"/></svg><span>Sac</span></button>
       <button data-tab="tasks"><svg><use href="#i-list"/></svg><span>Camp</span></button>
-      <button data-tab="me"><svg><use href="#i-pulse"/></svg><span>Me</span></button>
+      <button data-tab="me"><svg><use href="#i-pulse"/></svg><span>Moi</span></button>
     </nav>
   </div>
 

@@ -34,23 +34,23 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   // 1. Immobility: no real movement for 5 → 15 minutes costs up to 35 points.
   if (i.lastMotionAt !== null && !i.asleep) {
     const still = (i.now - i.lastMotionAt) / 60000;
-    add('immobile', 35 * lerp01(still, 5, 15), `no movement for ${still.toFixed(1)} min`);
+    add('immobile', 35 * lerp01(still, 5, 15), `aucun mouvement depuis ${still.toFixed(1)} min`);
   }
 
   // 2. Irregular gait: variability 0.15 → 0.45 costs up to 25 points.
   if (i.cadenceVar !== null) {
-    add('gait', 25 * lerp01(i.cadenceVar, 0.15, 0.45), `gait irregularity ${(i.cadenceVar * 100).toFixed(0)}%`);
+    add('gait', 25 * lerp01(i.cadenceVar, 0.15, 0.45), `marche irrégulière ${(i.cadenceVar * 100).toFixed(0)} %`);
   }
 
   // 3. Slower reactions than his own baseline: +20% → +100% costs up to 30 points.
   if (i.reactionMs !== null) {
     const ratio = i.reactionMs / i.baselineReactionMs;
-    add('reaction', 30 * lerp01(ratio, 1.2, 2), `reaction ${Math.round(i.reactionMs)} ms (normal ${Math.round(i.baselineReactionMs)} ms)`);
+    add('reaction', 30 * lerp01(ratio, 1.2, 2), `réflexes ${Math.round(i.reactionMs)} ms (normal ${Math.round(i.baselineReactionMs)} ms)`);
   }
 
   // 4. Heat: heat index 38 → 54 °C costs up to 20 points.
   if (i.heatIndexC !== null) {
-    add('heat', 20 * lerp01(i.heatIndexC, 38, 54), `heat index ${i.heatIndexC.toFixed(1)} °C`);
+    add('heat', 20 * lerp01(i.heatIndexC, 38, 54), `indice de chaleur ${i.heatIndexC.toFixed(1)} °C`);
   }
 
   // 5. Heart rate. A racing pulse at rest is an early heatstroke sign; very low is just as bad.
@@ -58,11 +58,11 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
     const hr = i.heartRate;
     const high = i.moving ? lerp01(hr, 150, 185) : lerp01(hr, 105, 140);
     const low = lerp01(-hr, -45, -35);
-    add('pulse', 30 * Math.max(high, low), `heart rate ${Math.round(hr)} bpm${i.moving ? ' walking' : ' at rest'}`);
+    add('pulse', 30 * Math.max(high, low), `pouls ${Math.round(hr)} bpm${i.moving ? ' en marche' : ' au repos'}`);
   }
 
   // 6. Missed routines: 3 points each, max 10.
-  add('tasks', Math.min(10, i.overdueTasks * 3), `${i.overdueTasks} overdue task(s)`);
+  add('tasks', Math.min(10, i.overdueTasks * 3), `${i.overdueTasks} tâche(s) en retard`);
 
   for (const f of i.extra ?? []) add(f.key, f.penalty, f.detail);
 
@@ -72,7 +72,7 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   if (i.lastSeen !== null) {
     const silentS = (i.now - i.lastSeen) / 1000;
     if (silentS > i.silenceS) {
-      factors.push({ key: 'silence', penalty: Math.max(0, Math.round(score - 25)), detail: `no data for ${Math.round(silentS)} s` });
+      factors.push({ key: 'silence', penalty: Math.max(0, Math.round(score - 25)), detail: `aucune donnée depuis ${Math.round(silentS)} s` });
       score = Math.min(score, 25);
     }
   }

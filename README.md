@@ -51,9 +51,10 @@ Les règles de sécurité, elles, restent en temps réel, volontairement : si St
 | Règle | Horloge | Valeur |
 |---|---|---|
 | Immobilité | réelle | pénalité de 5 à 15 min sans mouvement |
-| Silence du téléphone | réelle | score bloqué à 25 après 2 min sans données |
+| Silence du téléphone | réelle | score plafonné à 25 (ou moins) après 2 min sans données |
 | « Ça va ? » sans réponse | réelle | base alertée après 60 s, rover après 3 min (si le téléphone parle encore) |
-| Écran verrouillé (téléphone dans la poche) | réelle | silence attendu 10 min au camp (puis règles normales), 5 min en sortie (puis la base est alertée tout de suite) |
+| Écran verrouillé (téléphone dans la poche) | réelle | silence attendu 10 min au camp, 5 min en sortie ; ensuite la base est prévenue directement (au camp, un incident s'ouvre 20 min plus tard si le silence continue) |
+| Incident fermé, téléphone toujours muet | réelle | la base reçoit un rappel toutes les 30 min jusqu'au retour des données |
 | Eau, nourriture, fatigue | mission (72×) | la journée du corps commence à 06:00 |
 | Routines, batteries, réserves, calendrier | mission (72×) | une routine quotidienne revient toutes les 20 min |
 | Météo | réelle | vraie météo du Namib, à l'heure réelle |
@@ -61,7 +62,8 @@ Les règles de sécurité, elles, restent en temps réel, volontairement : si St
 Deux cas où ORBIT accepte d'attendre un peu :
 
 - **La nuit, au camp**, rester immobile, c'est dormir : l'immobilité ne compte plus. Loin du camp, elle compte toujours, car ce pourrait être une chute. Le silence, le pouls et la chaleur restent surveillés.
-- **Téléphone dans la poche.** Quand l'écran se verrouille, le navigateur met l'appli en pause. Le téléphone prévient la base juste avant, et ORBIT attend 10 minutes au camp, 5 en sortie, avant de traiter le silence comme une alerte. En sortie, à la fin des 5 minutes, la base est alertée directement : aucun « ça va ? » ne peut atteindre un téléphone verrouillé. C'est un compromis assumé : sans lui, chaque mise en poche déclenchait un incident ; avec lui, un malaise téléphone en poche est vu avec quelques minutes de retard. En sortie, l'appli garde l'écran allumé quand le téléphone le permet.
+- **Téléphone dans la poche.** Quand l'écran se verrouille, le navigateur met l'appli en pause. Le téléphone prévient la base juste avant, et ORBIT attend 10 minutes au camp, 5 en sortie, avant de traiter le silence comme une alerte. À la fin de l'attente, ORBIT ne pose pas de « ça va ? » (un téléphone verrouillé ne peut pas l'afficher) : il prévient la base. En sortie, c'est une alerte tout de suite ; au camp, où le téléphone est sans doute posé sur une table, c'est un avertissement, puis un incident 20 minutes plus tard si rien ne revient.
+- **Si la base ferme un incident alors que le téléphone reste muet**, ORBIT n'en rouvre pas un toutes les trois minutes, mais il ne l'oublie pas non plus : la base reçoit un rappel toutes les 30 minutes tant qu'aucune donnée ne revient. C'est un compromis assumé : sans lui, chaque mise en poche déclenchait un incident ; avec lui, un malaise téléphone en poche est vu avec quelques minutes de retard. En sortie, l'appli garde l'écran allumé quand le téléphone le permet.
 
 ## Un parcours de 15 minutes
 
@@ -81,11 +83,12 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 | **Une PWA en JavaScript simple**, sans framework | Le téléphone de Stéphane est loin de tout. Une page légère, qui s'installe sur l'écran d'accueil et se charge sans réseau grâce au service worker, vaut mieux qu'une application lourde. |
 | **Fastify + Socket.IO** (TypeScript) | Une alerte doit arriver tout de suite, dans les deux sens : la base voit le score bouger, le téléphone reçoit le « ça va ? » sans recharger. Socket.IO se reconnecte tout seul quand le réseau revient. |
 | **PostgreSQL** | Tout ce qui arrive est gardé : mesures, alertes, incidents. C'est ce qui permet la boîte noire et le rapport d'incident à la fin d'un sauvetage. |
-| **Le moteur de règles côté serveur** | Le téléphone peut se casser, tomber, s'éteindre. Le serveur, lui, continue de compter, et c'est justement quand le téléphone se tait qu'il doit agir (le silence fait tomber le score à 25). |
+| **Le moteur de règles côté serveur** | Le téléphone peut se casser, tomber, s'éteindre. Le serveur, lui, continue de compter, et c'est justement quand le téléphone se tait qu'il doit agir (le silence plafonne le score à 25). |
 | **Un simulateur de robots séparé** | QrX16 et CH2019 parlent à l'API comme le feraient de vrais robots, avec leur propre clé. Le jour où un vrai robot existe, rien ne change côté serveur. |
 | **Open-Meteo** | Une vraie météo du Namib, gratuite, sans clé, avec les rafales heure par heure dont on a besoin pour les tempêtes. |
 | **Caddy + Docker Compose** | Une commande pour tout lancer, et le HTTPS automatique, obligatoire pour lire les capteurs d'un téléphone. |
 | **zod** | Tout ce qui entre dans l'API est vérifié. Une mesure absurde ne doit pas déclencher un sauvetage. |
+| **Tout en français** | Stéphane est français, la base aussi : écrans, alertes, conseils et voix parlent sa langue. Dans un moment de fatigue, on ne doit pas avoir à traduire. La voix peut passer en anglais dans l'onglet Moi, pour les répétitions avec l'équipe. |
 
 ## Ce qu'on n'a pas encore fait (et qu'on ferait ensuite)
 
@@ -93,7 +96,6 @@ On préfère vous le dire avant que vous le trouviez :
 
 - **L'itinéraire de sortie** : tracer le chemin prévu sur la carte et alerter si Stéphane s'en écarte de plus de 500 m.
 - **La preuve des routines** : une valeur de pouls ou de poids pour le bilan du matin, une photo pour les panneaux solaires, plutôt qu'une simple case à cocher.
-- **L'interface entièrement en français.** Pour l'instant, seules la voix et l'écran « ça va ? » le sont.
 - **Le pouls de démonstration est simulé.** Sans ceinture Bluetooth appairée, l'écran du cardio affiche un pouls simulé, marqué comme tel. Il reste sur le téléphone : il n'est ni envoyé à la base, ni compté dans le score.
 - **La météo réelle suit l'heure réelle**, pas l'heure de mission accélérée : à midi de mission, il peut faire la température d'un soir de Namibie.
 

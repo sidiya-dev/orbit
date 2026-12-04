@@ -18,6 +18,8 @@ import { BODY_SPEED, awakeSince, computeFuel, loadIntake, walkedToday, type Fuel
  */
 export type Phase = 'normal' | 'nudged' | 'prompted' | 'alarm' | 'dispatched' | 'on_scene' | 'returning' | 'safe';
 const RESCUE: Phase[] = ['dispatched', 'on_scene', 'returning', 'safe'];
+const SILENT_REMIND_MS = 30 * 60 * 1000;
+const CAMP_SILENT_MS = 20 * 60 * 1000;
 const QUIET_AFTER_CLOSE_MS = 2 * 60 * 1000; // let him recover before nagging again
 
 export interface ExplorerState {
@@ -49,6 +51,8 @@ export class Engine {
   private lastSeenMs: number | null = null;
   // The base closed an incident while the phone was silent: don't reopen one until the phone sends something new.
   private closedSilentAt: number | null = null;
+  private silentRemindAt: number | null = null; // next reminder to the base while the phone stays silent after a close
+  private campWarnedAt: number | null = null;   // pocket window ran out at camp: base told, waiting for it or for data
   private offlineWarned = false;
   // Per paired phone: when it said its screen locked. Only the phone that sent the last data counts.
   screenOff = new Map<number | string, number>();
@@ -75,7 +79,8 @@ export class Engine {
   private snapshot() {
     return JSON.stringify({
       phase: this.phase, promptedAt: this.promptedAt, incident: this.incident, carrying: this.carrying,
-      quietUntil: this.quietUntil, closedSilentAt: this.closedSilentAt, ackQuietUntil: this.ackQuietUntil, ackScore: this.ackScore,
+      quietUntil: this.quietUntil, closedSilentAt: this.closedSilentAt, silentRemindAt: this.silentRemindAt, campWarnedAt: this.campWarnedAt,
+      screenOff: [...this.screenOff], lastDataAt: [...this.lastDataAt], ackQuietUntil: this.ackQuietUntil, ackScore: this.ackScore,
     });
   }
   async persist() {
@@ -88,13 +93,18 @@ export class Engine {
   private async restore() {
     const [row] = await q<{ data: Record<string, unknown> }>('SELECT data FROM engine_state WHERE id = 1');
     if (!row) return;
-    const d = row.data as Partial<{ phase: Phase; promptedAt: number | null; incident: { openedAt: number; cause: string } | null; carrying: boolean; quietUntil: number; closedSilentAt: number | null; ackQuietUntil: number; ackScore: number }>;
+    const d = row.data as Partial<{ phase: Phase; promptedAt: number | null; incident: { openedAt: number; cause: string } | null; carrying: boolean; quietUntil: number; closedSilentAt: number | null; silentRemindAt: number | null; campWarnedAt: number | null; screenOff: [number | string, number][]; lastDataAt: [number | string, number][]; ackQuietUntil: number; ackScore: number }>;
     this.phase = d.phase ?? 'normal';
     this.promptedAt = d.promptedAt ?? null;
     this.incident = d.incident ?? null;
     this.carrying = d.carrying ?? false;
     this.quietUntil = d.quietUntil ?? 0;
     this.closedSilentAt = d.closedSilentAt ?? null;
+    this.silentRemindAt = d.silentRemindAt ?? null;
+    this.campWarnedAt = d.campWarnedAt ?? null;
+    // The pocket state survives a redeploy, so a phone locked in his pocket does not look like a collapse.
+    this.screenOff = new Map(d.screenOff ?? []);
+    this.lastDataAt = new Map(d.lastDataAt ?? []);
     this.ackQuietUntil = d.ackQuietUntil ?? 0;
     this.ackScore = d.ackScore ?? 100;
     this.saved = this.snapshot();
@@ -189,11 +199,11 @@ export class Engine {
     });
     const short = supplies.outlook.rows.filter((r) => r.short > 0);
     if (short.length) {
-      const where = supplies.outlook.nextDrop ? `the next drop (day ${supplies.outlook.nextDrop})` : 'the end of the mission';
+      const where = supplies.outlook.nextDrop ? `le prochain ravitaillement (jour ${supplies.outlook.nextDrop})` : 'la fin de la mission';
       supplies.scenarios.push({ key: 'dropShort', severity: 'info',
-        title: `Not enough until ${where}`,
-        text: short.map((r) => `${r.name} lasts ${r.lastsDays} d, short by ${r.short} d`).join('; ') + '.',
-        action: 'Ask base to bring the drop forward, or send it with QrX16.', params: { day: mission.day } });
+        title: `Pas assez jusqu’à ${where}`,
+        text: short.map((r) => `${r.name} : ${r.lastsDays} j, il manque ${r.short} j`).join('; ') + '.',
+        action: 'Demandez à la base d’avancer le ravitaillement, ou de l’envoyer avec QrX16.', params: { day: mission.day } });
     }
 
     // Screen locked in his pocket: the phone said so just after its last data, and not too long ago.
@@ -207,7 +217,7 @@ export class Engine {
     const pocketedNow = offAt !== undefined && lastSeen !== null;
     const pocketed = pocketedNow && now - offAt! < pocketWindowS * 1000;
     // On the trail, a pocket window that ran out goes straight to the base: no "ça va ?" can reach a locked phone anyway.
-    const pocketedTimedOut = pocketedNow && !pocketed && !supplies.atCamp;
+    const pocketedTimedOut = pocketedNow && !pocketed;
     const { score, level, factors } = computeScore({
       now,
       lastSeen,
@@ -233,7 +243,18 @@ export class Engine {
     this.lastSeenMs = lastSeen;
     const silent = factors.some((f) => f.key === 'silence');
     const baseAlreadyDecided = silent && this.closedSilentAt !== null && lastSeen !== null && lastSeen <= this.closedSilentAt;
-    if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut);
+    if (baseAlreadyDecided && lastSeen !== null) {
+      // The base closed it, but the phone is still silent: remind the base every 30 min so it is never forgotten.
+      this.silentRemindAt ??= now + SILENT_REMIND_MS;
+      if (now >= this.silentRemindAt) {
+        this.silentRemindAt = now + SILENT_REMIND_MS;
+        const min = Math.round((now - lastSeen) / 60_000);
+        await this.raiseAlert('warning', 'offline',
+          `Toujours aucune donnée du téléphone de Stéphane : ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} depuis la dernière. L’incident a été fermé ; prenez de ses nouvelles par radio ou téléphone satellite.`, pos ?? null, 'silent-reminder');
+      }
+    } else this.silentRemindAt = null;
+    if (!silent) this.campWarnedAt = null;
+    if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut, supplies.atCamp, pocketed);
     // Water and food advice pauses only while the rover is actively rescuing him (its own screen says what to do).
     // Back at camp ("safe", waiting for HQ to close the incident) he needs it as much as ever.
     if (!['dispatched', 'on_scene', 'returning'].includes(this.phase)) {
@@ -295,14 +316,14 @@ export class Engine {
     const was = this.stormWarned.get(st.startsAt);
     if (was && order[was] >= order[stage]) return;
     this.stormWarned.set(st.startsAt, stage);
-    const what = { thunderstorm: 'Thunderstorm', sandstorm: 'Sandstorm', 'heavy rain': 'Heavy rain' }[st.kind];
-    const when = stage === 'now' ? 'now' : inMin < 60 ? `in ${inMin} min` : `in about ${Math.round(inMin / 60)} h`;
-    const detail = `${st.gustKmh >= 40 ? `gusts ${st.gustKmh} km/h` : ''}${st.gustKmh >= 40 && st.rainMm >= 1 ? ', ' : ''}${st.rainMm >= 1 ? `${st.rainMm} mm of rain` : ''}`;
-    const advice = st.kind === 'thunderstorm' ? 'Get off the dunes and away from the mast. Crouch low if caught in the open.'
-      : st.kind === 'sandstorm' ? 'Stay at camp or shelter behind QrX16. Cover your face and eyes, peg the tent down.'
-      : 'Keep out of dry river beds: they flood fast. Stay on high ground.';
+    const what = { thunderstorm: 'Orage', sandstorm: 'Tempête de sable', 'heavy rain': 'Fortes pluies' }[st.kind];
+    const when = stage === 'now' ? 'maintenant' : inMin < 60 ? `dans ${inMin} min` : `dans environ ${Math.round(inMin / 60)} h`;
+    const detail = `${st.gustKmh >= 40 ? `rafales ${st.gustKmh} km/h` : ''}${st.gustKmh >= 40 && st.rainMm >= 1 ? ', ' : ''}${st.rainMm >= 1 ? `${st.rainMm} mm de pluie` : ''}`;
+    const advice = st.kind === 'thunderstorm' ? 'Descendez des dunes et éloignez-vous du mât. Accroupissez-vous si vous êtes à découvert.'
+      : st.kind === 'sandstorm' ? 'Restez au camp ou abritez-vous derrière QrX16. Couvrez visage et yeux, fixez la tente.'
+      : 'Évitez les lits de rivière à sec : ils se remplissent vite. Restez en hauteur.';
     const level = stage === 'ahead' ? 'warning' : 'alarm';
-    await this.raiseAlert(level, 'storm', `${what} expected ${when}${detail ? ` (${detail})` : ''}.${st.simulated ? ' [simulated]' : ''}`, pos, 'storm');
+    await this.raiseAlert(level, 'storm', `${what} prévu ${when}${detail ? ` (${detail})` : ''}.${st.simulated ? ' [simulé]' : ''}`, pos, 'storm');
     this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: `${what} ${when}`, severity: level, params: {}, message: `${what} ${when}${detail ? `, ${detail}` : ''}. ${advice}` });
   }
 
@@ -319,18 +340,29 @@ export class Engine {
     for (const k of [...this.adviceAt.keys()]) if (k.startsWith('sup:') && !sup.scenarios.some((s) => 'sup:' + s.key === k)) this.adviceAt.delete(k);
   }
 
-  private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false, pocketTimedOut = false) {
+  private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false, pocketTimedOut = false, atCamp = false, inPocketWindow = false) {
     // He just said he's fine: respect it, unless the phone went silent or he dropped a further 15 points.
     if (!silent) this.offlineWarned = false; // back online: a new silence gets a new warning
+    // At camp, a locked phone that stays silent is probably on a table: tell the base (no "ça va ?", a locked phone
+    // cannot show it), and only open an incident if it is still silent 20 min later.
+    if (pocketTimedOut && silent && atCamp && (this.phase === 'normal' || this.phase === 'nudged')) {
+      if (this.campWarnedAt === null) {
+        this.campWarnedAt = now;
+        await this.raiseAlert('warning', 'offline', 'Téléphone muet au camp depuis le verrouillage de l’écran. Sans doute posé ; prenez de ses nouvelles par radio. Un incident s’ouvre dans 20 min s’il reste muet.', pos, 'camp-silent');
+      }
+      if (now - this.campWarnedAt < CAMP_SILENT_MS) return;
+    }
     if (pocketTimedOut && silent && !this.offlineWarned && (this.phase === 'normal' || this.phase === 'nudged' || this.phase === 'prompted')) {
       this.offlineWarned = true;
       this.phase = 'alarm';
       this.promptedAt = this.promptedAt ?? now;
-      this.openIncident('phone silent on the trail after its screen locked');
+      this.openIncident(atCamp ? 'téléphone muet au camp 20 min après le verrouillage de l’écran' : 'téléphone muet en sortie après le verrouillage de l’écran');
       await this.raiseAlert('alarm', 'offline',
-        'Phone silent on the trail: its screen locked and nothing since. Try the radio or the satellite phone, then send QrX16 to his last position if there is still no contact.', pos);
+        (atCamp ? 'Téléphone toujours muet au camp, 20 min après le premier avertissement.' : 'Téléphone muet en sortie : écran verrouillé et plus rien depuis.') + ' Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos);
       return;
     }
+    // Screen locked and still inside the pocket window: a "ça va ?" could not be seen. Wait for the window to end.
+    if (inPocketWindow && silent) return;
     const heardRecently = now < this.ackQuietUntil && !silent && score > this.ackScore - 15;
     if (heardRecently) return;
     if (this.phase === 'normal' && score < 70) {
@@ -338,30 +370,30 @@ export class Engine {
       // The break advice follows his water: never "drink" when he has drunk too much.
       const w = this.water;
       const key = w === 'over' ? 'shadeSalt' : w === 'low' || w === 'dry' ? 'shade' : 'shadeRest';
-      const message = { shade: 'Take a break in the shade and drink 500 ml of water.', shadeSalt: 'Take a break in the shade. No more water for now; take a salt sachet.', shadeRest: 'Take a break in the shade and rest a few minutes.' }[key];
+      const message = { shade: 'Faites une pause à l’ombre et buvez 500 ml d’eau.', shadeSalt: 'Faites une pause à l’ombre. Plus d’eau pour l’instant ; prenez un sachet de sels.', shadeRest: 'Faites une pause à l’ombre et reposez-vous quelques minutes.' }[key];
       this.io.to('explorer').emit('explorer:nudge', { key, message });
     }
     if ((this.phase === 'normal' || this.phase === 'nudged') && score < 50) {
-      await this.prompt('vigilance score below 50');
+      await this.prompt('score de vigilance sous 50');
     }
     if (this.phase === 'nudged' && score >= 75) {
       this.phase = 'normal'; // recovered on his own
     }
     if (this.phase === 'prompted' && this.promptedAt && now - this.promptedAt > config.promptTimeoutS * 1000) {
       this.phase = 'alarm';
-      this.openIncident('no answer to check-in');
+      this.openIncident('pas de réponse au « ça va ? »');
       await this.raiseAlert('alarm', 'vigilance',
-        `Explorer did not answer the check-in for ${config.promptTimeoutS} s (score ${score}).`, pos);
+        `L’explorateur n’a pas répondu au « ça va ? » en ${config.promptTimeoutS} s (score ${score}).`, pos);
     }
     if (this.phase === 'alarm' && this.promptedAt && now - this.promptedAt > config.dispatchTimeoutS * 1000) {
       if (!silent) {
-        await this.dispatch('QrX16', pos, 'automatic: no answer from explorer');
+        await this.dispatch('QrX16', pos, 'automatique : pas de réponse de l’explorateur');
       } else if (!this.offlineWarned) {
         // The phone is silent: maybe a fall, maybe a dead zone or an empty battery. The rover does not leave on its own;
         // the base decides (radio, satellite phone, beacon), with his last known position.
         this.offlineWarned = true;
         await this.raiseAlert('alarm', 'offline',
-          'Phone offline: no data and no answer. Try the radio or the satellite phone, then send QrX16 to his last position if there is still no contact.', pos);
+          'Téléphone hors ligne : ni données ni réponse. Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos);
       }
     }
   }
@@ -406,8 +438,8 @@ export class Engine {
     }
     if (was === 'dispatched') {
       await this.sendRover(config.camp, 'en_route');
-      await this.raiseAlert('info', 'rescue', 'Explorer answered he is OK. QrX16 recalled to camp.', null);
-      await this.closeIncident('false alarm: explorer answered before the rover arrived');
+      await this.raiseAlert('info', 'rescue', 'L’explorateur a répondu que ça va. QrX16 rappelé au camp.', null);
+      await this.closeIncident('fausse alerte : l’explorateur a répondu avant l’arrivée du rover');
     }
     this.phase = 'normal';
     this.promptedAt = null;
@@ -421,12 +453,12 @@ export class Engine {
 
   async sos(pos: { lat: number; lon: number } | null, lateMin = 0, source: 'phone' | 'beacon' = 'phone') {
     await this.raiseAlert('alarm', 'sos',
-      source === 'beacon' ? `GPS distress beacon activated${pos ? ` at ${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}` : ''}. It keeps transmitting until switched off.`
-      : lateMin ? `SOS triggered by the explorer ${lateMin} min ago (sent when his phone found signal).` : 'SOS triggered by the explorer.', pos);
+      source === 'beacon' ? `Balise de détresse GPS déclenchée${pos ? ` en ${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}` : ''}. Elle émet jusqu’à ce qu’on l’éteigne.`
+      : lateMin ? `SOS déclenché par l’explorateur il y a ${lateMin} min (envoyé quand son téléphone a retrouvé du réseau).` : 'SOS déclenché par l’explorateur.', pos);
     if (RESCUE.includes(this.phase)) return; // rescue already under way
     this.promptedAt ??= Date.now();
-    this.openIncident(source === 'beacon' ? 'distress beacon' : 'SOS');
-    await this.dispatch('QrX16', pos, source === 'beacon' ? 'distress beacon' : 'SOS');
+    this.openIncident(source === 'beacon' ? 'balise de détresse' : 'SOS');
+    await this.dispatch('QrX16', pos, source === 'beacon' ? 'balise de détresse' : 'SOS');
   }
 
   private openIncident(cause: string) {
@@ -442,8 +474,8 @@ export class Engine {
   async onRobot(r: { id: string; lat: number; lon: number; status: string }) {
     if (r.id === 'HELI' && r.status === 'arrived') {
       await q("UPDATE robots SET status='idle', target_lat=NULL, target_lon=NULL WHERE id='HELI'");
-      await this.raiseAlert('info', 'dispatch', 'Helicopter landed at the landing zone.', r);
-      this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Helicopter landed', severity: 'warning', params: {}, message: 'The helicopter is at the landing zone. Go there if you can.' });
+      await this.raiseAlert('info', 'dispatch', 'L’hélicoptère s’est posé à la zone d’atterrissage.', r);
+      this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Hélicoptère posé', severity: 'warning', params: {}, message: 'L’hélicoptère est à la zone d’atterrissage. Rejoignez-la si vous pouvez.' });
       return;
     }
     if (r.id !== 'QrX16') return;
@@ -455,17 +487,17 @@ export class Engine {
     if (r.status !== 'arrived') return;
     if (this.phase === 'dispatched') {
       this.phase = 'on_scene';
-      await this.raiseAlert('info', 'rescue', 'QrX16 reached the explorer.', r);
+      await this.raiseAlert('info', 'rescue', 'QrX16 a rejoint l’explorateur.', r);
       this.emitRescue();
     } else if (this.phase === 'returning') {
       this.phase = 'safe';
       this.carrying = false;
-      await this.raiseAlert('info', 'rescue', 'Explorer is back at base camp, safe.', r);
+      await this.raiseAlert('info', 'rescue', 'L’explorateur est rentré au camp de base, en sécurité.', r);
       this.emitRescue();
     } else if (this.remoteCall) {
       this.remoteCall = false;
       await q("UPDATE robots SET status='idle', target_lat=NULL, target_lon=NULL WHERE id='QrX16'");
-      await this.raiseAlert('info', 'remote', 'QrX16 reached Stéphane (called with the remote).', r);
+      await this.raiseAlert('info', 'remote', 'QrX16 a rejoint Stéphane (appelé avec la télécommande).', r);
       this.io.emit('remote:update', { event: 'arrived' });
     } else if (await this.deliver(r)) {
       // supplies handed over; rover is now driving home
@@ -477,16 +509,16 @@ export class Engine {
   // ── QrX16 hand remote: Stéphane drives the rover himself when nothing else needs it ──
   private remoteCall = false;
   async remote(cmd: 'come' | 'camp' | 'stop' | 'horn', pos: { lat: number; lon: number } | null) {
-    if (RESCUE.includes(this.phase)) return { ok: false, error: 'QrX16 is on a rescue. The remote is locked.' };
-    if (await this.delivery()) return { ok: false, error: 'QrX16 is on a supply run. The remote is locked.' };
+    if (RESCUE.includes(this.phase)) return { ok: false, error: 'QrX16 est en secours. La télécommande est verrouillée.' };
+    if (await this.delivery()) return { ok: false, error: 'QrX16 est en livraison. La télécommande est verrouillée.' };
     const msg = {
-      come: 'Stéphane called QrX16 to him with the remote.',
-      camp: 'Stéphane sent QrX16 back to camp with the remote.',
-      stop: 'Stéphane stopped QrX16 with the remote.',
-      horn: 'Stéphane sounded QrX16\'s horn and lights.',
+      come: 'Stéphane a appelé QrX16 avec la télécommande.',
+      camp: 'Stéphane a renvoyé QrX16 au camp avec la télécommande.',
+      stop: 'Stéphane a arrêté QrX16 avec la télécommande.',
+      horn: 'Stéphane a déclenché le klaxon et les phares de QrX16.',
     }[cmd];
     if (cmd === 'come') {
-      if (!pos) return { ok: false, error: 'No GPS fix on your phone yet.' };
+      if (!pos) return { ok: false, error: 'Pas encore de position GPS sur votre téléphone.' };
       this.remoteCall = true;
       await this.sendRover(pos, 'en_route');
     } else if (cmd === 'camp') {
@@ -509,15 +541,15 @@ export class Engine {
   }
 
   async sendSupplies(items: Record<string, number>, pos: { lat: number; lon: number } | null) {
-    if (RESCUE.includes(this.phase)) return { ok: false, error: 'QrX16 is busy with a rescue' };
-    if (await this.delivery()) return { ok: false, error: 'A delivery is already on its way' };
+    if (RESCUE.includes(this.phase)) return { ok: false, error: 'QrX16 est occupé par un secours' };
+    if (await this.delivery()) return { ok: false, error: 'Une livraison est déjà en route' };
     const target = pos ?? config.camp;
     const d: Delivery = { items, target, sentAt: new Date().toISOString(), leg: 'out' };
     await q("INSERT INTO settings (key, value) VALUES ('delivery', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(d)]);
     await this.sendRover(target, 'en_route');
     const what = describeLoad(items);
-    await this.raiseAlert('info', 'supplies', `QrX16 sent with supplies: ${what}.`, target);
-    this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Supplies on the way', severity: 'info', params: {}, message: `QrX16 is bringing ${what}. Stay where you are.` });
+    await this.raiseAlert('info', 'supplies', `QrX16 envoyé avec des réserves : ${what}.`, target);
+    this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Réserves en route', severity: 'info', params: {}, message: `QrX16 apporte ${what}. Restez où vous êtes.` });
     this.io.emit('delivery:update', d);
     return { ok: true, delivery: d };
   }
@@ -548,8 +580,8 @@ export class Engine {
     await q("UPDATE settings SET value = $1 WHERE key = 'delivery'", [JSON.stringify(d)]);
     await this.sendRover(config.camp, 'en_route');
     const what = describeLoad(d.items);
-    await this.raiseAlert('info', 'supplies', `QrX16 delivered ${what}. Driving back to camp.`, r);
-    this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Supplies delivered', severity: 'info', params: {}, message: `QrX16 brought ${what}. Added to your ${atCamp ? 'camp store' : 'pack'}.` });
+    await this.raiseAlert('info', 'supplies', `QrX16 a livré ${what}. Retour au camp.`, r);
+    this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: 'Réserves livrées', severity: 'info', params: {}, message: `QrX16 a apporté ${what}. Ajouté ${atCamp ? 'aux réserves du camp' : 'à votre sac'}.` });
     this.io.emit('supplies:update', { delivered: true });
     this.io.emit('delivery:update', d);
     await this.evaluate();
@@ -562,7 +594,7 @@ export class Engine {
     this.phase = 'returning';
     this.carrying = true;
     await this.sendRover(config.camp, 'en_route');
-    await this.raiseAlert('info', 'rescue', `Explorer aboard QrX16, driving back to camp (${source}).`, null);
+    await this.raiseAlert('info', 'rescue', `L’explorateur est à bord de QrX16, retour au camp (${source}).`, null);
     this.emitRescue();
     return { ok: true, phase: this.phase };
   }
@@ -570,14 +602,14 @@ export class Engine {
   /** HQ closes the incident and writes the report. */
   /** Demo reset (HQ): no incident, no pending nags, a short grace period so the jury starts on a calm screen. */
   async resetForDemo() {
-    if (this.incident) await this.closeIncident('demo reset by base station');
+    if (this.incident) await this.closeIncident('réinitialisation démo par la base');
     this.phase = 'normal'; this.promptedAt = null; this.carrying = false;
     this.adviceAt.clear(); this.stormWarned.clear(); this.storm = null;
     this.quietUntil = Date.now() + QUIET_AFTER_CLOSE_MS;
     this.emitRescue();
   }
 
-  async closeIncident(outcome = 'explorer safe at base camp') {
+  async closeIncident(outcome = 'explorateur en sécurité au camp de base') {
     if (!this.incident) return null;
     const silentNow = this.lastSeenMs !== null && Date.now() - this.lastSeenMs > config.silenceS * 1000;
     this.closedSilentAt = silentNow ? this.lastSeenMs : null;
@@ -633,7 +665,7 @@ export class Engine {
     if (unit === 'helicopter') {
       // Simulated: the helicopter takes off from the rescue base and flies to the landing zone.
       await q("UPDATE robots SET status='en_route', target_lat=$1, target_lon=$2, updated_at=now() WHERE id='HELI'", [helipad.lat, helipad.lon]);
-      const a = await this.raiseAlert('alarm', 'dispatch', `Helicopter took off for the landing zone (${reason}).`, helipad);
+      const a = await this.raiseAlert('alarm', 'dispatch', `L’hélicoptère a décollé vers la zone d’atterrissage (${reason}).`, helipad);
       this.io.emit('dispatch', { unit, target: helipad, reason, alertId: a.id });
       return { unit, target: helipad };
     }
@@ -643,18 +675,18 @@ export class Engine {
     const run = await this.delivery();
     if (run) {
       await q("DELETE FROM settings WHERE key = 'delivery'");
-      if (run.leg === 'out') await this.raiseAlert('warning', 'supplies', `Supply run cancelled: QrX16 diverted to a rescue (${describeLoad(run.items)} not delivered). Resend it afterwards.`, null);
+      if (run.leg === 'out') await this.raiseAlert('warning', 'supplies', `Livraison annulée : QrX16 détourné vers un secours (${describeLoad(run.items)} non livré). Renvoyez-la ensuite.`, null);
       this.io.emit('delivery:update', null);
     }
     // Say how old the position is: a lost phone means the rover drives to his LAST known fix.
     const [fix] = await q<{ ts: string }>('SELECT ts FROM telemetry WHERE lat IS NOT NULL ORDER BY ts DESC LIMIT 1');
     const ageMin = fix ? Math.round((Date.now() - Date.parse(fix.ts)) / 60000) : null;
-    const where = !pos ? 'no GPS fix, sent to camp' : ageMin !== null && ageMin >= 2 ? `to his last fix, ${ageMin} min old` : 'to his live position';
+    const where = !pos ? 'sans position GPS, envoyé au camp' : ageMin !== null && ageMin >= 2 ? `à sa dernière position, vieille de ${ageMin} min` : 'à sa position en direct';
     await this.sendRover(target, 'en_route');
     this.openIncident(reason);
     this.phase = 'dispatched';
     this.carrying = false;
-    const a = await this.raiseAlert('alarm', 'dispatch', `QrX16 dispatched ${where} (${reason}).`, target);
+    const a = await this.raiseAlert('alarm', 'dispatch', `QrX16 envoyé ${where} (${reason}).`, target);
     this.io.emit('dispatch', { unit, target, reason, alertId: a.id, fixAgeMin: ageMin });
     this.emitRescue();
     return { unit, target };
@@ -662,7 +694,7 @@ export class Engine {
 }
 
 export interface Delivery { items: Record<string, number>; target: { lat: number; lon: number }; sentAt: string; leg: 'out' | 'back' }
-const UNITS: Record<string, string> = { water: 'L of water', food: 'kcal of food', gas_hours: 'h of gas', wood_dry: 'bundles of wood', fire_starters: 'fire starters', purif_tabs: 'purification tablets', salts: 'salt sachets', first_aid: 'first-aid items' };
+const UNITS: Record<string, string> = { water: 'L d’eau', food: 'kcal de vivres', gas_hours: 'h de gaz', wood_dry: 'fagots de bois', fire_starters: 'allume-feu', purif_tabs: 'pastilles de purification', salts: 'sachets de sels', first_aid: 'articles de premiers secours' };
 function describeLoad(items: Record<string, number>) {
-  return Object.entries(items).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${UNITS[k] ?? k}`).join(', ') || 'nothing';
+  return Object.entries(items).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${UNITS[k] ?? k}`).join(', ') || 'rien';
 }
