@@ -10,7 +10,7 @@ Projet d'entraînement sur le sujet de la Nuit de l'Info 2018 : « L'assistance 
 - La base (le QG) : https://orbit.51-170-128-214.sslip.io/hq/
 - Les étiquettes QR du matériel : https://orbit.51-170-128-214.sslip.io/qr.html
 
-**Pour entrer.** La base et le téléphone sont protégés : il faut le code de la base, ou un téléphone appairé. Une seule page est publique, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ », le jeu de notre projet La Maison. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Pair a phone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
+**Pour entrer.** La base et le téléphone sont protégés : il faut le code de la base, ou un téléphone appairé. Une seule page est publique, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ », le jeu de notre projet La Maison. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Associer un téléphone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
 
 ---
 
@@ -68,7 +68,7 @@ Deux cas où ORBIT accepte d'attendre un peu :
 ## Un parcours de 15 minutes
 
 1. **Ouvrez la base** (`/hq/`) avec le code qu'on vous a donné, puis le « Field simulator ». Choisissez le jour 1 et cliquez sur **Reset for a demo** : la mission repart à 06:00, tout est chargé, rien n'est ouvert.
-2. **Appairez un téléphone** : « Pair a phone » dans la base, puis scannez le QR code. Un vrai téléphone, c'est mieux (les capteurs ont besoin du HTTPS, c'est déjà le cas). Marchez quelques pas : le score remonte.
+2. **Appairez un téléphone** : « Associer un téléphone » dans la base, puis scannez le QR code. Un vrai téléphone, c'est mieux (les capteurs ont besoin du HTTPS, c'est déjà le cas). Marchez quelques pas : le score remonte.
 3. **Préparez la sortie** dans l'onglet *Pack*. Regardez le GO / NO-GO changer à chaque objet coché, et à chaque batterie qui se charge.
 4. **Logguez un verre d'eau, puis trois litres d'un coup.** Le premier rassure ORBIT, le second l'inquiète, pour une bonne raison.
 5. **Dans le simulateur, lancez « Simulate a sandstorm »** : l'alerte arrive sur le téléphone et à la base, avec le bon conseil (rester au camp, s'abriter derrière QrX16).
