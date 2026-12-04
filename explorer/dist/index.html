@@ -269,6 +269,20 @@
 
     <div id="banner" class="banner" hidden></div>
 
+    <section id="crossing" class="crossing" hidden aria-live="polite" aria-labelledby="cross-title">
+      <div class="cross-head">
+        <strong id="cross-title">Traversée sous la Manche</strong>
+        <span class="cross-off">Hors connexion</span>
+        <b id="cross-clock" class="mono">4:00</b>
+      </div>
+      <p id="cross-event" class="cross-event"></p>
+      <p id="cross-queue" class="fine"></p>
+      <div class="cross-btns">
+        <button type="button" id="cross-next" class="chip">Événement suivant</button>
+        <button type="button" id="cross-end" class="chip chip-quiet">Terminer la traversée</button>
+      </div>
+    </section>
+
     <main>
       <!-- COCKPIT -->
       <section id="tab-cockpit" class="tab">
@@ -445,6 +459,10 @@
         <p id="voice-name" class="fine"></p>
         <p id="sensor-note" class="fine"></p>
         <p class="fine"><a href="/qr.html" target="_blank">Imprimer les étiquettes du matériel</a></p>
+        <h3 class="sub">Traversée sous la Manche</h3>
+        <p class="fine">Quatre minutes sans réseau, comme dans le Shuttle : ORBIT continue de marcher, et tout ce que vous notez part à la sortie du tunnel. La base est prévenue avant la coupure.</p>
+        <button type="button" id="cross-start" class="btn">Lancer la traversée sous la Manche</button>
+        <button type="button" id="family-open" class="btn-line">Quiz en famille (sans réseau)</button>
       </section>
     </main>
 
@@ -457,6 +475,15 @@
       <button data-tab="tasks"><svg><use href="#i-list"/></svg><span>Camp</span></button>
       <button data-tab="me"><svg><use href="#i-pulse"/></svg><span>Moi</span></button>
     </nav>
+  </div>
+
+  <div id="family" class="family" role="dialog" aria-modal="true" aria-labelledby="family-h" hidden>
+    <div class="family-card">
+      <span class="eyebrow">Pause en famille · Family break</span>
+      <h2 id="family-h" class="h">Quiz bilingue · Bilingual quiz</h2>
+      <div id="family-body"></div>
+      <button type="button" class="btn-line" data-fam="close">Fermer · Close</button>
+    </div>
   </div>
 
   <div id="toast" class="toast" hidden></div>

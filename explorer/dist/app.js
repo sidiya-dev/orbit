@@ -15,6 +15,7 @@
 
   let cfg = null;
   let socket = null;
+  const crossing = { active: false, offline: false }; // the Channel crossing mode (Getlink challenge), see below
   let tripId = null;
   let lastReactionAt = 0;
   let pendingReactionMs = null;
@@ -27,6 +28,7 @@
   let key = localStorage.getItem('orbit-key') || '';
 
   async function api(path, opts = {}, retried = false) {
+    if (crossing.offline) throw new Error('Hors connexion : traversée sous la Manche');
     const res = await fetch('/api' + path, {
       method: opts.method || 'GET',
       headers: { 'content-type': 'application/json', ...(key ? { 'x-explorer-token': key } : {}) },
@@ -1729,6 +1731,181 @@
     setTimeout(() => void reactionTest(), 1200);
     say('hello');
   };
+
+
+  // ── Traversée sous la Manche (défi Getlink-Eurotunnel) ───────────────────────────
+  // A scripted 4-minute crossing: the link is cut for real (no API, no socket), the phone keeps
+  // working from what it has, and the screen reacts to the crossing's events. Readings, water and
+  // SOS wait on the phone and leave at the tunnel exit. The base is told beforehand, so the planned
+  // silence does not set off the "silent phone" alarm.
+  const CROSSING_S = 240;
+  const EN = {
+    'Vigilance': 'Alertness', 'Prêt': 'Ready', 'En attente de la première mesure': 'Waiting for the first reading',
+    'Jour': 'Day', 'sur 121': 'of 121', 'Camp de base': 'Base camp', 'En attente du GPS': 'Waiting for GPS',
+    'Je suis au camp': 'I am at camp', 'Test de réaction': 'Reaction test', 'Eau et nourriture du jour': 'Today’s water and food',
+    'L objectif selon la chaleur': 'L goal for the heat', 'kcal objectif selon la marche': 'kcal goal for the walk',
+    'Sels': 'Salts', 'En-cas': 'Snack', 'Repas': 'Meal', 'Annuler le dernier': 'Undo last',
+    'NAMIB · SECTEUR 7': 'NAMIB · SECTOR 7', 'Vous': 'You', 'Zone hélicoptère': 'Helicopter zone',
+    'Vos robots, en direct': 'Your robots, live', 'Air °C': 'Air °C', 'Ressenti °C': 'Feels like °C', 'Humidité %': 'Humidity %',
+    'Vent km/h': 'Wind km/h', 'La sortie du jour': 'Today’s outing', 'Ouvrir la liste du sac': 'Open the pack list',
+    'Réserves': 'Supplies', 'Endurance': 'Stamina', "Jours d'eau": 'Days of water', 'Jours de vivres': 'Days of food', 'Feu': 'Fire',
+    'Le sac pour la sortie': 'The pack for the outing', 'Sortie': 'Outing', 'Scanner': 'Scan', 'Vérifier': 'Check',
+    'Visez une étiquette ORBIT': 'Aim at an ORBIT label', 'Fermer la caméra': 'Close camera',
+    'Remplir le sac au camp': 'Fill the pack at camp', "Points d'eau": 'Water points', 'Départ bloqué': 'Departure blocked',
+    'Routines du camp': 'Camp routines', "Aujourd'hui au camp": 'Today at camp', 'Pourquoi mon score est à': 'Why my score is',
+    'Rien ne le fait baisser.': 'Nothing is lowering it.', 'Changements récents': 'Recent changes',
+    "Aucun changement pour l'instant.": 'No change yet.', 'Journal du corps': 'Body log', 'Mes signaux': 'My signals',
+    'Aucune ceinture connectée': 'No strap connected', 'Connecter la ceinture': 'Connect the strap', 'Pas / min': 'Steps / min',
+    'Irrégularité de la marche': 'Gait irregularity', 'Réaction ms': 'Reaction ms', 'Batterie du téléphone': 'Phone battery',
+    'En attente hors ligne': 'Waiting offline', 'Mesures envoyées': 'Readings sent', 'Ce qui a fait baisser mon score': 'What lowered my score',
+    'Rien. Tous les signaux sont normaux.': 'Nothing. All signals are normal.', 'Réglages': 'Settings',
+    'Me placer près du camp du Namib (démo)': 'Place me near the Namib camp (demo)', 'Lire les alertes à voix haute': 'Read alerts aloud',
+    'Tester la voix': 'Test the voice', 'Imprimer les étiquettes du matériel': 'Print gear labels', 'maintenir': 'hold',
+    'Direct': 'Live', 'Carte': 'Map', 'Sac': 'Pack', 'Camp': 'Camp', 'Moi': 'Me',
+    'Tout va bien': 'All good', 'Ralentissez': 'Slow down', 'Stop. Reposez-vous.': 'Stop. Rest.', 'Reposez-vous': 'Rest',
+    'Tous les signaux sont normaux': 'All signals are normal', 'Vous êtes au camp': 'You are at camp', 'Attention': 'Caution',
+    'Traversée sous la Manche': 'Crossing under the Channel', 'Événement suivant': 'Next event', 'Terminer la traversée': 'End the crossing',
+    'Lancer la traversée sous la Manche': 'Start the Channel crossing', 'Hors connexion': 'Offline',
+    'Quiz en famille (sans réseau)': 'Family quiz (no network)',
+  };
+  const originals = new Map(); // text node → French text
+  function translateNode(n) {
+    const raw = n.nodeValue, key = raw.trim();
+    if (!key || !EN[key]) return;
+    originals.set(n, raw);
+    n.nodeValue = raw.replace(key, EN[key]);
+  }
+  function walkText(root, fn) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (!n.parentElement?.closest('#family, script, style')) fn(n);
+  }
+  const englishObserver = new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === 'characterData') translateNode(m.target);
+      m.addedNodes.forEach((n) => (n.nodeType === 3 ? translateNode(n) : n.nodeType === 1 && walkText(n, translateNode)));
+    }
+  });
+  function setEnglish(on) {
+    if (on) {
+      walkText(document.body, translateNode);
+      englishObserver.observe(document.body, { subtree: true, childList: true, characterData: true });
+      document.documentElement.lang = 'en';
+    } else {
+      englishObserver.disconnect();
+      for (const [n, fr] of originals) if (n.isConnected && EN[fr.trim()] && n.nodeValue.trim() === EN[fr.trim()]) n.nodeValue = fr;
+      originals.clear();
+      document.documentElement.lang = 'fr';
+    }
+    lang = on ? 'en' : 'fr';
+    pickVoice();
+  }
+
+  const shake = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); } vibrate([80, 60, 120, 60, 80]); };
+  const EVENTS = [
+    { at: 0, key: 'board', fr: 'Embarquement. La liaison est coupée : ORBIT continue avec ce qu’il a sur le téléphone.', en: 'Boarding. The link is cut: ORBIT keeps working from what is on the phone.',
+      run: () => {} },
+    { at: 20, key: 'waves', fr: 'Remous sous la Manche. Tenez bien le téléphone.', en: 'Rough water under the Channel. Hold the phone tight.', run: shake },
+    { at: 40, key: 'tunnel', fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', run: () => document.body.classList.add('tunnel') },
+    { at: 80, key: 'uk', fr: 'Contrôle britannique : l’interface passe en anglais.', en: 'UK border check: the interface is now in English.', run: () => setEnglish(true) },
+    { at: 110, key: 'family', fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', run: () => openFamily() },
+    { at: 150, key: 'waves2', fr: 'Encore quelques remous.', en: 'A little more rough water.', run: shake },
+    { at: 200, key: 'france', fr: 'Retour côté français : l’interface repasse en français.', en: 'Back on the French side: the interface is French again.', run: () => setEnglish(false) },
+    { at: 225, key: 'exit', fr: 'Sortie du tunnel : retour à la lumière.', en: 'Out of the tunnel: back to daylight.', run: () => document.body.classList.remove('tunnel') },
+  ];
+  let crossTimer = null, crossStart = 0, crossNext = 0;
+  function crossingShow(ev) {
+    $('cross-event').textContent = lang === 'en' ? ev.en : ev.fr;
+    $('cross-event').dataset.key = ev.key;
+    say(lang === 'en' ? ev.en : ev.fr);
+  }
+  function crossingTick(force = false) {
+    const t = (Date.now() - crossStart) / 1000;
+    while (crossNext < EVENTS.length && (force || EVENTS[crossNext].at <= t)) {
+      const ev = EVENTS[crossNext++];
+      if (force) crossStart = Date.now() - ev.at * 1000; // "next event" jumps the clock forward too
+      ev.run(); crossingShow(ev);
+      if (force) break;
+    }
+    const left = Math.max(0, CROSSING_S - Math.round((Date.now() - crossStart) / 1000));
+    $('cross-clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    $('cross-queue').textContent = lang === 'en'
+      ? `${queue.length} readings and ${outbox.length} entries waiting on the phone`
+      : `${queue.length} mesures et ${outbox.length} saisies en attente sur le téléphone`;
+    if (left === 0) void endCrossing();
+  }
+  async function startCrossing() {
+    if (crossing.active) return;
+    if ($('app').hidden) return toast('Commencez la journée avant la traversée.');
+    // Tell the base first, while there is still a link: 5 min of planned silence.
+    try { await api('/explorer/blackout', { method: 'POST', body: { minutes: 5 } }); }
+    catch (err) { return toast(err.status === 409 ? err.message : 'Pas de liaison avec la base : impossible d’annoncer la coupure. Traversée annulée.'); }
+    crossing.active = crossing.offline = true;
+    socket?.disconnect();
+    $('conn').className = 'conn off';
+    $('crossing').hidden = false;
+    document.body.classList.add('crossing');
+    crossStart = Date.now(); crossNext = 0;
+    crossingTick();
+    crossTimer = setInterval(crossingTick, 1000);
+  }
+  async function endCrossing() {
+    if (!crossing.active) return;
+    clearInterval(crossTimer);
+    crossing.active = crossing.offline = false;
+    setEnglish(false);
+    document.body.classList.remove('tunnel', 'shake', 'crossing');
+    $('family').hidden = true;
+    $('crossing').hidden = true;
+    const waiting = queue.length + outbox.length;
+    socket?.connect();
+    await flushOutbox();
+    api('/explorer/blackout', { method: 'POST', body: { minutes: 0 } }).catch(() => {});
+    toast(`Arrivée. Liaison rétablie : ${waiting} élément${waiting > 1 ? 's' : ''} envoyé${waiting > 1 ? 's' : ''} à la base.`);
+    say('Arrivée. La liaison est rétablie.');
+  }
+  $('cross-start').onclick = () => void startCrossing();
+  $('cross-next').onclick = () => crossingTick(true);
+  $('cross-end').onclick = () => void endCrossing();
+
+  // Family break: a bilingual quiz, both languages side by side, all on the phone.
+  const QUIZ = [
+    { fr: 'Combien de temps dure la traversée sous la Manche ?', en: 'How long does the crossing under the Channel take?', a: [['20 min', '20 min'], ['35 min', '35 min'], ['2 h', '2 h']], ok: 1 },
+    { fr: 'Le tunnel sous la Manche a ouvert en…', en: 'The Channel Tunnel opened in…', a: [['1974', '1974'], ['1994', '1994'], ['2004', '2004']], ok: 1 },
+    { fr: 'Dans le désert, quand faut-il marcher ?', en: 'In the desert, when should you walk?', a: [['À midi', 'At noon'], ['À l’aube et le soir', 'At dawn and in the evening'], ['Peu importe', 'Any time']], ok: 1 },
+    { fr: 'Par 40 °C, combien d’eau faut-il environ par heure de marche ?', en: 'At 40 °C, how much water per hour of walking?', a: [['Un verre', 'One glass'], ['Environ 1 litre', 'About 1 litre'], ['5 litres', '5 litres']], ok: 1 },
+    { fr: 'Le Namib est l’un des plus vieux déserts du monde. Où est-il ?', en: 'The Namib is one of the oldest deserts. Where is it?', a: [['Namibie', 'Namibia'], ['Mexique', 'Mexico'], ['Mongolie', 'Mongolia']], ok: 0 },
+    { fr: 'Comment dit-on « eau » en anglais ?', en: 'What is « eau » in English?', a: [['Water', 'Water'], ['Wind', 'Wind'], ['Wave', 'Wave']], ok: 0 },
+    { fr: 'Que fait le rover QrX16 si Stéphane ne répond plus ?', en: 'What does the QrX16 rover do if Stéphane stops answering?', a: [['Il dort', 'It sleeps'], ['Il part le chercher', 'It goes to find him'], ['Il chante', 'It sings']], ok: 1 },
+    { fr: 'Comment dit-on « tunnel » en anglais ?', en: 'What is « tunnel » in English?', a: [['Tunnel', 'Tunnel'], ['Bridge', 'Bridge'], ['Boat', 'Boat']], ok: 0 },
+  ];
+  let quiz = { i: 0, score: 0 };
+  function openFamily() { quiz = { i: 0, score: 0 }; $('family').hidden = false; renderQuiz(); }
+  function renderQuiz() {
+    const q = QUIZ[quiz.i], box = $('family-body');
+    if (!q) {
+      box.innerHTML = `<p class="fam-q">${quiz.score} / ${QUIZ.length}</p><p class="fam-en">${quiz.score >= 6 ? 'Bravo, équipage ! · Well done, crew!' : 'Bien joué, on recommence ? · Nice try, play again?'}</p>
+        <div class="fam-a"><button type="button" class="btn" data-fam="again">Rejouer · Play again</button><button type="button" class="btn-line" data-fam="close">Fermer · Close</button></div>`;
+      return;
+    }
+    box.innerHTML = `<p class="fine">Question ${quiz.i + 1} / ${QUIZ.length}</p><p class="fam-q">${esc(q.fr)}</p><p class="fam-en">${esc(q.en)}</p>
+      <div class="fam-a">${q.a.map(([f, e], k) => `<button type="button" class="btn" data-fam="${k}">${esc(f)}${f !== e ? `<small>${esc(e)}</small>` : ''}</button>`).join('')}</div>`;
+  }
+  $('family').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fam]');
+    if (!b) return;
+    const v = b.dataset.fam;
+    if (v === 'close') { $('family').hidden = true; return; }
+    if (v === 'again') { openFamily(); return; }
+    if (b.closest('.fam-a').dataset.done) return;
+    b.closest('.fam-a').dataset.done = '1';
+    const q = QUIZ[quiz.i], right = Number(v) === q.ok;
+    if (right) quiz.score++;
+    b.classList.add(right ? 'fam-ok' : 'fam-no');
+    if (!right) b.parentElement.children[q.ok].classList.add('fam-ok');
+    setTimeout(() => { quiz.i++; renderQuiz(); }, 1100);
+  });
+  $('family-open').onclick = openFamily;
+  if (new URLSearchParams(location.search).has('traversee')) toast('Traversée : ouvrez l’onglet Moi, puis « Lancer la traversée sous la Manche ».');
 
   async function boot() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

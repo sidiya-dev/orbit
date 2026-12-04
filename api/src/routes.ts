@@ -185,6 +185,18 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     await engine.raiseAlert('info', 'vigilance', 'Réponse jouée par le simulateur de la base, pas par Stéphane.', null);
     return engine.ack('base station (simulator)');
   });
+  // The phone announces a short planned blackout (crossing under the Channel). At most 10 minutes,
+  // only from a paired phone, and only while no incident is open. 0 minutes ends it early.
+  app.post('/api/explorer/blackout', async (req, reply) => {
+    const b = parse(z.object({ minutes: z.number().min(0).max(10) }), req.body, reply);
+    if (!b) return;
+    if (!findPhone(req.headers['x-explorer-token'])) return reply.code(403).send({ error: 'Seul un téléphone associé annonce une coupure' });
+    if (b.minutes > 0 && !['normal', 'nudged'].includes(engine.phase)) return reply.code(409).send({ error: 'Incident en cours : pas de coupure annoncée.' });
+    engine.blackoutUntil = b.minutes > 0 ? Date.now() + b.minutes * 60_000 : 0;
+    if (b.minutes > 0) await engine.raiseAlert('info', 'offline', `Traversée sous la Manche : le téléphone annonce ${b.minutes} min sans liaison. Les mesures arriveront à la sortie du tunnel.`, null, 'blackout');
+    return { ok: true, until: engine.blackoutUntil ? new Date(engine.blackoutUntil).toISOString() : null };
+  });
+
   // The phone's screen is about to lock (the browser will pause the app) or is back on.
   app.post('/api/explorer/screen', async (req, reply) => {
     const b = parse(z.object({ off: z.boolean() }), req.body, reply);

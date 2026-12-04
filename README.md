@@ -90,6 +90,12 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 | **zod** | Tout ce qui entre dans l'API est vérifié. Une mesure absurde ne doit pas déclencher un sauvetage. |
 | **Tout en français** | Stéphane est français, la base aussi : écrans, alertes, conseils et voix parlent sa langue. Dans un moment de fatigue, on ne doit pas avoir à traduire. La voix peut passer en anglais dans l'onglet Moi, pour les répétitions avec l'équipe. |
 
+## Défis partenaires, intégrés à ORBIT
+
+**Traversée sous la Manche (Getlink-Eurotunnel).** Onglet Moi, « Lancer la traversée sous la Manche ». Le téléphone prévient d'abord la base (`POST /api/explorer/blackout`, 10 min au plus), puis coupe vraiment la liaison pendant 4 minutes : plus d'API, plus de socket. ORBIT continue avec ce qu'il a ; mesures, eau, repas et SOS attendent sur le téléphone et partent à la sortie du tunnel. Pendant la coupure annoncée, un téléphone muet ne déclenche pas l'alarme : la base affiche pourquoi elle attend, et l'échelle normale reprend à la fin. Événements : remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (interface et voix en anglais), retour côté français, pause en famille (quiz bilingue hors ligne). « Événement suivant » fait avancer la démo.
+
+**Casse-site (Capgemini).** `/casse/` : un casse-briques dont le niveau est l'écran de la base, figé et sans réseau. Lien depuis les outils de démo de la base.
+
 ## Ce qu'on n'a pas encore fait (et qu'on ferait ensuite)
 
 On préfère vous le dire avant que vous le trouviez :
