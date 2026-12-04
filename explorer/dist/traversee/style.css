@@ -108,3 +108,13 @@ body.tunnel .journey.under { filter: brightness(.72) saturate(.8); }
 .event-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .event-card .event { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .w1, .w2, .ferry, .under .tube-lights, .event-card.pop { animation: none; } }
+
+/* ── Saute, Shuttle ! ── */
+.btn.big-alt { background: var(--ink); color: var(--paper); }
+.jump { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 12px; background: rgb(0 0 0 / .6); }
+.jump[hidden] { display: none; }
+.jump-card { width: min(760px, 100%); padding: 14px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); }
+.jump-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.jump-head h2 { font-size: 20px; }
+.jump-canvas { display: block; width: 100%; aspect-ratio: 640 / 240; border: 1.5px solid var(--ink); background: #2a2622; touch-action: manipulation; cursor: pointer; }
+.jump-canvas:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }

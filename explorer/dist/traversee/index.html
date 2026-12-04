@@ -64,6 +64,7 @@
     <div class="row">
       <button type="button" id="next" class="btn" data-i18n="next">Événement suivant</button>
       <button type="button" id="end" class="btn quiet" data-i18n="end">Terminer la traversée</button>
+      <button type="button" class="btn big-alt" data-jump="open" data-i18n="jump">Saute, Shuttle !</button>
     </div>
   </section>
 
@@ -102,7 +103,10 @@
     <section class="card">
       <h2 data-i18n="family">Pause en famille</h2>
       <p class="fine" data-i18n="familyNote">Un quiz bilingue, sans réseau, pour passer le temps sous la mer.</p>
-      <button type="button" id="quiz-open" class="btn" data-i18n="play">Jouer au quiz</button>
+      <div class="row">
+        <button type="button" id="quiz-open" class="btn" data-i18n="play">Jouer au quiz</button>
+        <button type="button" class="btn big-alt" data-jump="open" data-i18n="jump">Saute, Shuttle !</button>
+      </div>
     </section>
 
     <p class="fine foot"><a href="/" data-i18n="back">Retour à ORBIT</a></p>
@@ -117,7 +121,19 @@
     </div>
   </div>
 
+  <div id="jump" class="jump" role="dialog" aria-modal="true" aria-labelledby="jump-h" hidden>
+    <div class="jump-card">
+      <div class="jump-head">
+        <h2 id="jump-h">Saute, Shuttle ! · Jump, Shuttle!</h2>
+        <button type="button" class="btn quiet" data-jump="close">Fermer · Close</button>
+      </div>
+      <canvas id="jump-canvas" class="jump-canvas" tabindex="0" aria-label="Jeu : touchez ou appuyez sur Espace pour faire sauter le train par-dessus les bagages. Game: tap or press Space to make the train jump over the luggage."></canvas>
+      <p class="fine">Touchez l’écran ou appuyez sur Espace pour sauter · Tap or press Space to jump. Sans réseau · No network needed.</p>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="app.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>
