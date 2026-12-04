@@ -21,6 +21,7 @@
   <section id="crossing" class="crossing" hidden aria-live="polite">
     <div class="cross-head">
       <strong data-i18n="crossing">Traversée en cours</strong>
+      <button type="button" id="voice" class="btn quiet small" aria-pressed="false">Voix : non</button>
       <b id="clock" class="mono">4:00</b>
     </div>
     <svg id="journey" class="journey" viewBox="0 0 400 170" role="img" aria-labelledby="journey-t">
@@ -60,6 +61,7 @@
       <span id="event-icon" class="event-icon" aria-hidden="true"></span>
       <p id="event" class="event"></p>
     </div>
+    <button type="button" id="quiz-ready" class="btn quiz-ready" hidden data-i18n="quizReady">Le quiz est prêt : jouer</button>
     <p id="link-detail" class="fine link-detail"></p>
     <ol id="steps" class="steps" aria-label="Étapes de la traversée"></ol>
     <div class="row">

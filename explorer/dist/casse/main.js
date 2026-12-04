@@ -14,7 +14,8 @@ const prefs = { sound: true, particles: true, ...JSON.parse(localStorage.getItem
 let best = Number(localStorage.getItem(BEST_KEY)) || 0;
 let toastTimer;
 
-const state = { score: 0, lives: 3, bestChain: 0, livesLost: 0, overlay: null };
+const state = { score: 0, lives: 3, bestChain: 0, livesLost: 0, overlay: null, wave: 1 };
+let wave1 = '';
 
 const engine = new Engine($('board'), {
   measure: () => webpage.measure(),
@@ -101,7 +102,38 @@ function onBallLost() {
 
 // ───────────── Flow ─────────────
 
+// ───────────── Live data and the second wave ─────────────
+// The bricks show ORBIT's live briefing when the server answers; the frozen copy stays offline.
+const fr1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+async function loadLive() {
+  wave1 = webpage.snapshot;
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
+    const b = await (await fetch('/api/public/briefing', { cache: 'no-store', signal: ctl.signal })).json();
+    const tpl = document.createElement('template'); tpl.innerHTML = webpage.snapshot;
+    const set = (id, v) => { const el = tpl.content.getElementById(id); if (el && v) el.textContent = v; };
+    if (b.mission) set('f-mission', `Base ORBIT · Namib, secteur 7 · Jour ${b.mission.day} sur ${b.mission.of}`);
+    if (b.stock && b.stock.waterL != null) set('f-water', `${fr1(b.stock.waterL)} L`);
+    if (b.stock && b.stock.foodKcal != null) set('f-food', `${Math.round(b.stock.foodKcal).toLocaleString('fr-FR')} kcal`);
+    if (b.weather && b.weather.feelsC != null) set('f-heat', `${Math.round(b.weather.feelsC)} °C`);
+    webpage.snapshot = wave1 = tpl.innerHTML;
+    if (engine.mode !== 'playing' && engine.mode !== 'won' && state.score === 0) { engine.load(webpage.reset()); syncHud(); }
+  } catch { /* offline: keep the frozen base */ }
+}
+function wave2Html() {
+  const tpl = document.createElement('template'); tpl.innerHTML = wave1;
+  const c = tpl.content;
+  const words = ['La', 'tempête', 'frappe.', 'Le', 'rover', 'rentre.', 'Tenez', 'bon.'];
+  c.querySelectorAll('.headline [data-brick]').forEach((el, i) => { el.textContent = words[i] || ''; el.dataset.label = words[i] || ''; el.dataset.hp = i >= 6 ? '3' : '2'; });
+  c.querySelector('.headline')?.setAttribute('aria-label', words.join(' '));
+  c.querySelectorAll('.o-cards [data-brick]').forEach((el) => { el.dataset.hp = String(Number(el.dataset.hp || 1) + 1); });
+  const eb = c.getElementById('f-mission'); if (eb) eb.textContent = 'Vague 2 · Tempête de sable sur le camp';
+  const lede = c.querySelector('.lede'); if (lede) lede.textContent = 'Deuxième vague : chaque brique encaisse un coup de plus. Le vent pousse la balle.';
+  return tpl.innerHTML;
+}
+
 function newGame() {
+  state.wave = 1; if (wave1) webpage.snapshot = wave1;
   sfx.enabled = prefs.sound;
   engine.effects = prefs.particles;
   Object.assign(state, { score: 0, lives: 3, bestChain: 0, livesLost: 0 });
@@ -134,6 +166,22 @@ function gameOver() {
 }
 
 function victory() {
+  if (state.wave === 1) {
+    engine.mode = 'won';
+    sfx.clear();
+    showOverlay({
+      kicker: 'Vague 1 terminée',
+      title: 'La tempête arrive sur le camp.',
+      text: 'Deuxième vague : les briques sont plus solides. Score et vies sont gardés.',
+      stats: stats(),
+      action: 'Vague 2',
+      run: () => {
+        state.wave = 2; webpage.snapshot = wave2Html();
+        engine.load(webpage.reset()); applyPrefs(); syncHud(); engine.launch();
+      },
+    });
+    return;
+  }
   engine.mode = 'won';
   sfx.clear();
   setTimeout(() => sfx.crash(), 300);
@@ -329,7 +377,7 @@ document.addEventListener('touchmove', (event) => event.preventDefault(), { pass
 // ───────────── Debug (?debug): exposes internals for testing ─────────────
 
 if (new URLSearchParams(location.search).has('debug')) {
-  window.__game = { engine, state, webpage, newGame, start };
+  window.__game = { engine, state, webpage, newGame, start, victory };
 }
 
 // ───────────── Boot ─────────────
@@ -338,8 +386,9 @@ newGame();
 showOverlay({
   kicker: 'Nuit de l’Info 2026',
   title: 'La base ORBIT est le niveau.',
-  text: 'Une tempête de sable frappe la base. Déplacez la raquette en bas et cassez l’écran de la base : mots, liens, cartes, score. Chaque pièce touchée tombe, et les styles s’effondrent au fur et à mesure. Rien ici n’est relié au vrai terrain.',
+  text: 'Une tempête de sable frappe la base. Déplacez la raquette en bas et cassez l’écran de la base : mots, liens, cartes, score. Chaque pièce touchée tombe, et les styles s’effondrent au fur et à mesure. Les chiffres viennent du briefing public d’ORBIT ; rien n’est envoyé au terrain. Deux vagues.',
   stats: best ? [['Meilleur score', best.toLocaleString('fr-FR')]] : [],
   action: 'Casser la base',
   run: start,
 });
+void loadLive();

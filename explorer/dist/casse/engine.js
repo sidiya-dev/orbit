@@ -529,20 +529,28 @@ export class Engine {
   drawHud(ctx) {
     const hud = this.hud;
     ctx.save();
-    ctx.font = `600 12px ${MONO}`;
     ctx.textBaseline = 'middle';
-    const parts = [`POINTS ${String(hud.score).padStart(6, '0')}`, `RECORD ${String(Math.max(hud.best, hud.score)).padStart(6, '0')}`];
+    // Score, big and centred at the top: readable on a projector and on a phone.
+    const top = `${hud.score.toLocaleString('fr-FR')} pts`;
+    ctx.font = `700 22px ${MONO}`;
+    const tw = ctx.measureText(top).width + 28;
+    ctx.fillStyle = 'rgba(14,15,18,0.88)';
+    const ty = this.W < 700 ? 64 : 8; // under the nav on phones, so the toggles stay visible
+    ctx.beginPath(); ctx.roundRect(this.W / 2 - tw / 2, ty, tw, 32, 8); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText(top, this.W / 2, ty + 17);
+    ctx.font = `600 16px ${MONO}`;
+    const parts = [`RECORD ${Math.max(hud.best, hud.score).toLocaleString('fr-FR')}`];
     if (this.chain > 1 && this.mode === 'playing') parts.push(`SÉRIE ×${Math.min(this.chain, 8)}`);
     for (const [key, max] of [['wide', 12], ['fire', 7], ['slow', 8]]) {
       if (this.timers[key] > 0) parts.push(`${(powerups[key] || EVENTS[key]).label} ${Math.ceil(this.timers[key])} s`);
     }
     if (this.shield) parts.push('Bouclier prêt');
-    const text = parts.join('   ·   ');
-    const y = this.H - 13;
+    const text = parts.join(this.W < 520 ? ' · ' : '   ·   ');
+    const y = this.H - 17;
     const w = ctx.measureText(text).width + 24;
     ctx.fillStyle = 'rgba(14,15,18,0.88)';
     ctx.beginPath();
-    ctx.roundRect(10, y - 10, w, 20, 6);
+    ctx.roundRect(10, y - 13, w, 26, 6);
     ctx.fill();
     ctx.fillStyle = '#ececef';
     ctx.textAlign = 'left';
@@ -551,7 +559,7 @@ export class Engine {
     const lw = Math.max(3, hud.lives) * 13 + 14;
     ctx.fillStyle = 'rgba(14,15,18,0.88)';
     ctx.beginPath();
-    ctx.roundRect(this.W - 10 - lw, y - 10, lw, 20, 6);
+    ctx.roundRect(this.W - 10 - lw, y - 13, lw, 26, 6);
     ctx.fill();
     for (let i = 0; i < Math.max(3, hud.lives); i++) {
       ctx.fillStyle = i < hud.lives ? '#ff5a36' : '#353943';

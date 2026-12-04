@@ -18,7 +18,7 @@
     fr: {
       kicker: 'ORBIT · Défi Getlink-Eurotunnel', title: 'Traversée sous la Manche', online: 'En ligne', offline: 'Hors connexion', weak: 'Signal faible',
       tries: (n, ok) => `Signal faible : ${n} essai${n > 1 ? 's' : ''}, ${ok} réussi${ok > 1 ? 's' : ''}. La dernière copie reste affichée.`, cut: 'Liaison coupée : aucune requête ne part. La page vit sur sa dernière copie.',
-      crossing: 'Traversée en cours', next: 'Événement suivant', end: 'Terminer la traversée',
+      crossing: 'Traversée en cours', next: 'Événement suivant', arrive: 'Arrivée', voice: 'Voix', quizReady: 'Le quiz est prêt : jouer', end: 'Terminer la traversée',
       intro: 'Stéphane prépare sa sortie dans le Namib. Ici, sa famille suit le briefing d’ORBIT depuis le Shuttle : pendant 35 minutes sous la Manche, la connexion coupe. La page garde la dernière copie, note tout sur le téléphone et se remet à jour à la sortie.',
       start: 'Lancer la traversée', startNote: 'Quatre minutes de démonstration : signal faible à l’embarquement, liaison réellement coupée dans le tunnel, puis retour progressif.',
       briefing: 'Le briefing de Stéphane', day: 'Jour de mission', heat: 'Pic de chaleur', water: 'Eau en réserve', pack: 'Sac',
@@ -31,7 +31,7 @@
     en: {
       kicker: 'ORBIT · Getlink-Eurotunnel challenge', title: 'Crossing under the Channel', online: 'Online', offline: 'Offline', weak: 'Weak signal',
       tries: (n, ok) => `Weak signal: ${n} attempt${n > 1 ? 's' : ''}, ${ok} got through. The last copy stays on screen.`, cut: 'Link cut: no request goes out. The page runs on its last copy.',
-      crossing: 'Crossing in progress', next: 'Next event', end: 'End the crossing',
+      crossing: 'Crossing in progress', next: 'Next event', arrive: 'Arrival', voice: 'Voice', quizReady: 'The quiz is ready: play', end: 'End the crossing',
       intro: 'Stéphane is getting ready for his outing in the Namib. Here, his family follows ORBIT’s briefing from the Shuttle: for 35 minutes under the Channel, the connection drops. The page keeps the last copy, notes everything on the phone and catches up at the exit.',
       start: 'Start the crossing', startNote: 'A four-minute demo: weak signal at boarding, link really cut in the tunnel, then a gradual return.',
       briefing: 'Stéphane’s briefing', day: 'Mission day', heat: 'Peak heat', water: 'Water in stock', pack: 'Pack',
@@ -42,6 +42,34 @@
       noteSaved: 'Saved on the phone.', arrived: 'Arrived. Link back, briefing updated.', startFirst: 'Already crossing.',
     },
   };
+  // ORBIT's check details are French sentences. The page knows each one it can receive and
+  // gives the English version at the UK border; numbers switch to English style (37.2, 40,400).
+  const DETAIL_EN = [
+    [/^pic (\S+) °C, vent jusqu’à (\S+) km\/h sur (\d+) jours?$/, 'peak $1 °C, wind up to $2 km/h over $3 days'],
+    [/chaleur extrême maintenant/g, 'extreme heat now'], [/forte chaleur maintenant/g, 'strong heat now'],
+    [/pic prévu/g, 'forecast peak'], [/vent de tempête de sable/g, 'sandstorm wind'], [/vent fort/g, 'strong wind'],
+    [/orage prévu à/g, 'thunderstorm expected at'], [/tempête de sable prévu à/g, 'sandstorm expected at'], [/fortes pluies prévu à/g, 'heavy rain expected at'],
+    [/^(\d\d:\d\d) heure de mission : attendez le lever du soleil$/, '$1 mission time: wait for sunrise'],
+    [/^(\d\d:\d\d) : heures les plus chaudes, partez à l’aube ou en fin d’après-midi$/, '$1: the hottest hours, leave at dawn or late afternoon'],
+    [/^(\d\d:\d\d) heure de mission$/, '$1 mission time'],
+    [/^jour (\d+) sur (\d+), retour au jour (\d+)$/, 'day $1 of $2, back on day $3'],
+    [/^plus que (\d+) jours? de mission, la sortie en dure (\d+)$/, 'only $1 mission days left, the outing takes $2'],
+    [/^tout l’indispensable est dans le sac$/, 'everything essential is packed'],
+    [/^(\d+) à mettre dans le sac : /, '$1 still to pack: '],
+    [/^toutes à (\d+) % ou plus$/, 'all at $1 % or more'],
+    [/^eau (\S+) L, vivres (.+) kcal en réserve$/, 'water $1 L, food $2 kcal in stock'],
+    [/^pas assez en réserve : /, 'not enough in stock: '], [/eau (\S+) sur (\S+) L/g, 'water $1 of $2 L'],
+    [/vivres (\S+) sur (\S+) kcal/g, 'food $1 of $2 kcal'], [/sels (\S+) sur (\S+)/g, 'salts $1 of $2'],
+    [/^prêt, batterie (\d+) %$/, 'ready, battery $1 %'], [/^en livraison, attendez son retour$/, 'out on a delivery, wait for its return'],
+    [/^en secours, attendez son retour$/, 'on a rescue, wait for its return'], [/^en route, attendez son retour$/, 'on the move, wait for its return'],
+    [/^batterie (\d+) % \(il faut (\d+) %\), en charge au camp$/, 'battery $1 % (needs $2 %), charging at camp'], [/^introuvable$/, 'not found'],
+  ];
+  function detailText(fr) {
+    if (lang !== 'en') return fr;
+    let out = String(fr);
+    for (const [re, en] of DETAIL_EN) out = out.replace(re, en);
+    return out.replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)[\u202f\u00a0 ](\d{3})/g, '$1,$2');
+  }
   const CHECK_EN = { 'Météo': 'Weather', 'Lumière du jour': 'Daylight', 'Jours de mission': 'Mission days', 'Sac': 'Pack', 'Batteries': 'Batteries', 'Réserves': 'Supplies', 'Rover': 'Rover', 'QrX16': 'QrX16' };
   let lang = 'fr';
   const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -53,8 +81,10 @@
   }
 
   // ── Voice and toast ───────────────────────────────────────────
+  let voiceOn = store.get('voice', false);
+  function renderVoice() { const b = $('voice'); if (b) { b.setAttribute('aria-pressed', String(voiceOn)); b.textContent = `${t('voice')} : ${voiceOn ? 'oui' : 'non'}`.replace('oui', lang === 'en' ? 'on' : 'oui').replace('non', lang === 'en' ? 'off' : 'non'); } }
   function say(text) {
-    if (!('speechSynthesis' in window)) return;
+    if (!voiceOn || !('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === 'en' ? 'en-GB' : 'fr-FR';
@@ -118,7 +148,7 @@
     $('f-water').textContent = brief.stock ? `${nf(brief.stock.waterL)} L` : '--';
     $('f-pack').textContent = brief.pack ? t('packed', brief.pack.packed, brief.pack.total) : '--';
     $('checks').innerHTML = (brief.checks || []).map((c) =>
-      `<li class="c-${esc(c.level)}"><b>${esc(lang === 'en' ? CHECK_EN[c.label] || c.label : c.label)}</b><span>${esc(c.detail)}</span></li>`).join('');
+      `<li class="c-${esc(c.level)}"><b>${esc(lang === 'en' ? CHECK_EN[c.label] || c.label : c.label)}</b><span>${esc(detailText(c.detail))}</span></li>`).join('');
   }
 
   // ── Logbook: kept on the phone ────────────────────────────────
@@ -146,13 +176,15 @@
     { at: 20, fr: 'Remous sous la Manche : l’écran tremble.', en: 'Rough water under the Channel: the screen shakes.', key: 'waves', short: ['Remous', 'Rough water'], run: shake },
     { at: 40, fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', key: 'tunnel', short: ['Tunnel', 'Tunnel'], run: () => { document.body.classList.add('tunnel'); setLink('cut'); } },
     { at: 80, fr: 'Contrôle britannique : la page passe en anglais.', en: 'UK border check: the page is now in English.', key: 'uk', short: ['Contrôle britannique', 'UK border'], run: () => { lang = 'en'; applyLang(); } },
-    { at: 110, fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', key: 'family', short: ['Pause en famille', 'Family break'], run: () => openQuiz() },
-    { at: 200, fr: 'Retour côté français : la page repasse en français.', en: 'Back on the French side: the page is French again.', key: 'fr', short: ['Retour en France', 'Back in France'], run: () => { lang = 'fr'; applyLang(); } },
+    { at: 110, fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', key: 'family', short: ['Pause en famille', 'Family break'], run: () => { $('quiz-ready').hidden = false; } },
+    { at: 200, fr: 'Retour côté français : la page repasse en français.', en: 'Back on the French side: the page is French again.', key: 'fr', short: ['Retour en France', 'Back in France'], run: () => { lang = 'fr'; applyLang(); $('quiz').hidden = true; $('quiz-ready').hidden = true; } },
     { at: 225, fr: 'Sortie du tunnel : retour à la lumière, le signal revient doucement.', en: 'Out of the tunnel: back to daylight, the signal is slowly coming back.', key: 'exit', short: ['Sortie du tunnel', 'Tunnel exit'], run: () => { document.body.classList.remove('tunnel'); setLink('weak'); } },
   ];
   let timer = null, startAt = 0, nextI = 0;
   function renderSteps() {
     if ($('marks')) drawMarks();
+    const last = nextI >= EVENTS.length; $('next').textContent = t(last ? 'arrive' : 'next'); $('next').dataset.arrive = last ? '1' : '';
+    renderVoice();
     $('steps').innerHTML = EVENTS.map((ev, i) => `<li class="${i < nextI ? 'done' : ''}${i === nextI - 1 ? ' now' : ''}">${esc(ev.short[lang === 'en' ? 1 : 0])}</li>`).join('');
   }
   function show(ev) {
@@ -210,7 +242,7 @@
     while (!force && nextI < EVENTS.length && EVENTS[nextI].at <= el) { const ev = EVENTS[nextI++]; ev.run(); show(ev); }
     const left = Math.max(0, CROSSING_S - Math.round((Date.now() - startAt) / 1000));
     $('clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    if (left === 0 || (force && nextI >= EVENTS.length && el >= EVENTS[EVENTS.length - 1].at)) { if (left === 0) void endCrossing(); }
+    if (left === 0) void endCrossing();
   }
   function startCrossing() {
     if (crossing.active) return toast(t('startFirst'));
@@ -228,12 +260,14 @@
     crossing.active = false; crossing.link = 'good';
     lang = 'fr'; applyLang();
     document.body.classList.remove('tunnel', 'shake');
-    $('quiz').hidden = true; $('crossing').hidden = true; $('intro').hidden = false;
+    $('quiz').hidden = true; $('quiz-ready').hidden = true; $('crossing').hidden = true; $('intro').hidden = false;
     await refresh();
     toast(t('arrived')); say(t('arrived'));
   }
   $('start').onclick = startCrossing;
-  $('next').onclick = () => tick(true);
+  $('next').onclick = () => ($('next').dataset.arrive ? void endCrossing() : tick(true));
+  $('voice').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel(); renderVoice(); };
+  $('quiz-ready').onclick = () => { $('quiz-ready').hidden = true; openQuiz(); };
   $('end').onclick = () => void endCrossing();
 
   // ── Family quiz: both languages side by side ──────────────────

@@ -111,3 +111,8 @@ body { background: #ece3cf; }
 
 /* Narrow screens: the score card would sit in the paddle zone, so it is left out (as the original image was). */
 @media (max-width: 900px) { .orbit .o-score { display: none; } }
+
+@media (max-width: 400px) {
+  .orbit .brand { font-size: 0; }
+  .orbit .brand::after { content: "ORBIT"; font-size: 18px; }
+}
