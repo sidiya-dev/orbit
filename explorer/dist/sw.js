@@ -2,7 +2,7 @@
 // - App shell + bundled fonts/libraries: cached on install, so the app opens with no network.
 // - Map tiles: every tile viewed online is kept, so the camp area still shows offline.
 // - API and live socket always go to the network (they can't work offline anyway).
-const SHELL_CACHE = 'orbit-shell-v65';
+const SHELL_CACHE = 'orbit-shell-v66';
 const TILE_CACHE = 'orbit-tiles-v2'; // v1 could hold blocked (403) tiles
 const MAX_TILES = 600; // ~10 MB; enough for the camp sector at several zoom levels
 
