@@ -27,12 +27,15 @@
   let key = localStorage.getItem('orbit-key') || '';
 
   async function api(path, opts = {}, retried = false) {
+    const sentKey = key;
     const res = await fetch('/api' + path, {
       method: opts.method || 'GET',
       headers: { 'content-type': 'application/json', ...(key ? { 'x-explorer-token': key } : {}) },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
     if (res.status === 401 && !retried) {
+      // Sent before the phone was paired, refused after: the key is good now, just retry.
+      if (key && key !== sentKey) return api(path, opts, true);
       await pairPhone(); // every call that hit 401 waits for the same pairing, then retries once
       return api(path, opts, true);
     }
