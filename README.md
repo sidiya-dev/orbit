@@ -10,7 +10,56 @@ Projet d'entraînement sur le sujet de la Nuit de l'Info 2018 : « L'assistance 
 - La base (le QG) : https://orbit.51-170-128-214.sslip.io/hq/
 - Les étiquettes QR du matériel : https://orbit.51-170-128-214.sslip.io/qr.html
 
-**Pour entrer.** La base et le téléphone sont protégés : il faut le code de la base, ou un téléphone appairé. Une seule page est publique, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ », le jeu de notre projet La Maison. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Associer un téléphone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
+## Accès pour le jury
+
+| | Adresse | Accès |
+|---|---|---|
+| La base (le QG) | https://orbit.51-170-128-214.sslip.io/hq/ | code de la base : `a3addfc95103420229a709c9` |
+| Le téléphone de Stéphane | https://orbit.51-170-128-214.sslip.io/?key=fdd6c69c2ae6c14041b87b4c | le lien suffit, le téléphone est appairé à l'ouverture |
+| Les étiquettes QR du matériel | https://orbit.51-170-128-214.sslip.io/qr.html | libre |
+
+Deux façons d'avoir le téléphone de Stéphane :
+
+- **Le lien ci-dessus**, sur votre téléphone ou dans un onglet de l'ordinateur.
+- **Depuis la base** : « Associer un téléphone » affiche un QR code ; scannez-le avec l'appareil photo, et votre téléphone devient celui de Stéphane.
+
+Une seule page est publique sans code, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ » de La Maison, le casse-briques et la traversée sous la Manche.
+
+Si la base affiche un incident en arrivant (« L'explorateur ne répond pas »), c'est normal : personne ne portait le téléphone. Dans la base, **Réinitialiser pour une démo** remet la journée à zéro.
+
+## Pour tester en 5 minutes
+
+1. Ouvrez **la base** sur l'ordinateur, et **le téléphone** sur votre téléphone (ou dans un deuxième onglet).
+2. Sur le téléphone, **Commencer la journée** : autorisez le mouvement, la position et le micro. La base voit Stéphane apparaître.
+3. Onglet **Sac** : lisez le GO / NO-GO et pourquoi. Scannez une étiquette de `/qr.html` pour mettre un objet dans le sac.
+4. Posez le téléphone sans y toucher : le score baisse, puis le téléphone demande « Stéphane, ça va ? ». Ne répondez pas, et regardez la base s'alerter, puis QrX16 partir.
+5. Dans la base, suivez le sauvetage, puis **Fermer l'incident**.
+
+## En images
+
+<p>
+  <img src="docs/screenshots/01-start.webp" alt="L'écran d'accueil du téléphone" width="240">
+  &nbsp;
+  <img src="docs/screenshots/02-direct.webp" alt="L'onglet Direct" width="240">
+  &nbsp;
+  <img src="docs/screenshots/04-sac.webp" alt="Le GO / NO-GO et les réserves" width="240">
+</p>
+
+**Le téléphone.** L'accueil, puis l'onglet **Direct** : le score de vigilance, le jour de mission sur l'horloge accélérée, la distance au camp, le test de réaction, l'eau et la nourriture du jour, et le bouton SOS à maintenir. L'onglet **Sac** donne le GO / NO-GO de la sortie, chaque raison sur sa ligne (ici NO-GO : un incident est ouvert, la vigilance est à 25, il fait nuit), puis les réserves du camp jusqu'au prochain ravitaillement.
+
+<p>
+  <img src="docs/screenshots/03-carte.webp" alt="La carte et les robots" width="240">
+  &nbsp;
+  <img src="docs/screenshots/05-camp.webp" alt="Les routines du camp" width="240">
+  &nbsp;
+  <img src="docs/screenshots/06-moi.webp" alt="L'onglet Moi" width="240">
+</p>
+
+**La carte** montre Stéphane, le camp, la zone hélicoptère et les deux robots en direct : QrX16 garé au camp, CH2019 qui patrouille. **Camp** liste les routines du jour (bilan santé, panneaux solaires, éolienne, entretien de QrX16, réserves d'eau, point du soir avec la base). **Moi** explique le score (ce qui l'a fait baisser), montre les signaux du corps (pouls avec une ceinture cardio, pas, régularité de la marche, réflexes, mesures en attente hors ligne) et les réglages.
+
+![La base pendant un incident](docs/screenshots/07-base.webp)
+
+**La base**, ici pendant un incident : le téléphone de Stéphane se tait depuis 11 minutes. En haut, la barre d'incident et les étapes du sauvetage ; à gauche, la vigilance et l'escalade ; au centre, la carte du secteur ; à droite, les commandes (appeler Stéphane, envoyer QrX16, appeler l'hélicoptère, associer un téléphone) et les dernières mesures.
 
 ---
 
@@ -92,7 +141,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 
 ## Défis partenaires, à côté d'ORBIT
 
-**Traversée sous la Manche (Getlink-Eurotunnel).** Description complète et captures : [explorer/dist/traversee/README.md](explorer/dist/traversee/README.md). `/traversee/` est une page à part, à côté d'ORBIT, ouverte depuis l'écran d'accueil du téléphone, l'onglet Moi et les outils de démo de la base.
+**Traversée sous la Manche (Getlink-Eurotunnel).** Son dépôt : https://github.com/sidiya-dev/traversee-manche (description complète et captures). `/traversee/` est une page à part, à côté d'ORBIT, ouverte depuis l'écran d'accueil du téléphone, l'onglet Moi et les outils de démo de la base.
 
 - **Données.** Elle lit le briefing public d'ORBIT (`/api/public/briefing`, sans clé, rien n'est écrit), garde la dernière copie sur le téléphone et a son propre service worker (`traversee/sw.js`) : elle s'ouvre et reste utilisable sans réseau.
 - **La liaison.** « Lancer la traversée » joue 4 minutes : signal faible à l'embarquement (requêtes lentes, souvent perdues, nouvel essai toutes les 6 s), puis liaison vraiment coupée dans le tunnel (plus aucune requête), puis resynchronisation à la sortie.
@@ -100,7 +149,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 - **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
 - **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone (ils ne sont pas envoyés : la page n'écrit rien sur le serveur).
 
-**Casse-site (Capgemini).** Description complète et captures : [explorer/dist/casse/README.md](explorer/dist/casse/README.md). `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
+**Casse-site (Capgemini).** Son dépôt : https://github.com/sidiya-dev/casse-site (description complète et captures). `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
 
 - **Données.** Les briques affichent le vrai briefing (jour de mission, eau, vivres, ressenti) lu sur `/api/public/briefing` ; sans réponse en 2,5 s, la copie figée prend le relais. Rien n'est envoyé au terrain.
 - **Deux vagues.** La vague 1 casse l'écran de la base. La vague 2, « la tempête frappe », garde le score et les vies, et chaque brique encaisse un coup de plus. Le bilan s'affiche après la vague 2.
