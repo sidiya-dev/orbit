@@ -92,9 +92,23 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 
 ## Défis partenaires, à côté d'ORBIT
 
-**Traversée sous la Manche (Getlink-Eurotunnel).** `/traversee/` : une page à part, à côté d'ORBIT. Elle lit le briefing public d'ORBIT (`/api/public/briefing`, sans clé, rien n'est écrit), garde la dernière copie sur le téléphone et a son propre service worker : elle s'ouvre et reste utilisable sans réseau. « Lancer la traversée » coupe vraiment la liaison 4 minutes (plus aucune requête). Événements : remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page et voix en anglais), pause en famille (quiz bilingue), retour côté français, sortie du tunnel ; « Événement suivant » fait avancer la démo. Le carnet de bord garde les mots notés sur le téléphone.
+**Traversée sous la Manche (Getlink-Eurotunnel).** `/traversee/` est une page à part, à côté d'ORBIT, ouverte depuis l'écran d'accueil du téléphone, l'onglet Moi et les outils de démo de la base.
 
-**Casse-site (Capgemini).** `/casse/` : un casse-briques dont le niveau est l'écran de la base, figé et sans réseau. Lien depuis les outils de démo de la base.
+- **Données.** Elle lit le briefing public d'ORBIT (`/api/public/briefing`, sans clé, rien n'est écrit), garde la dernière copie sur le téléphone et a son propre service worker (`traversee/sw.js`) : elle s'ouvre et reste utilisable sans réseau.
+- **La liaison.** « Lancer la traversée » joue 4 minutes : signal faible à l'embarquement (requêtes lentes, souvent perdues, nouvel essai toutes les 6 s), puis liaison vraiment coupée dans le tunnel (plus aucune requête), puis resynchronisation à la sortie.
+- **Les événements.** Embarquement, remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page en anglais, détails du briefing compris), pause en famille (un bouton « Le quiz est prêt », le quiz ne s'ouvre jamais tout seul), retour côté français, sortie du tunnel. « Événement suivant » fait avancer la démo ; après le dernier, le bouton devient « Arrivée » et termine la traversée.
+- **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
+- **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone et les envoie au retour de la liaison.
+
+**Casse-site (Capgemini).** `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
+
+- **Données.** Les briques affichent le vrai briefing (jour de mission, eau, vivres, ressenti) lu sur `/api/public/briefing` ; sans réponse en 2,5 s, la copie figée prend le relais. Rien n'est envoyé au terrain.
+- **Deux vagues.** La vague 1 casse l'écran de la base. La vague 2, « la tempête frappe », garde le score et les vies, et chaque brique encaisse un coup de plus. Le bilan s'affiche après la vague 2.
+- **Briques spéciales.** L'alerte serpent déclenche la tempête (balle plus rapide), le SOS rétrécit la raquette, le score de vigilance encaisse 6 coups.
+- **Lisible partout.** Score en haut au centre (22 px), barre du bas en 16 px ; sur téléphone, la carte de départ se range en bas de l'écran.
+- **Code.** `explorer/dist/casse/` : `engine.js` (balle, raquette, HUD), `webpage.js` (la page devient des briques), `main.js` (partie, vagues, données), `orbit.css` (l'habillage ORBIT). Mode test : `/casse/?debug` expose `window.__game`.
+
+Les deux pages sont servies par Caddy à côté de l'application (`/casse/` et `/traversee/` redirigés avec la barre finale) ; le service worker du téléphone les ignore.
 
 ## Ce qu'on n'a pas encore fait (et qu'on ferait ensuite)
 
