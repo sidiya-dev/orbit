@@ -1,5 +1,7 @@
 import { q } from './db.js';
 import { generatePackList } from './packlist.js';
+/** A number for French text: one decimal, decimal comma (4,3 km). */
+const frN = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
 /**
  * Supplies: what Stéphane carries (pack) and what is stored at base camp, plus the
@@ -89,25 +91,25 @@ export function computeScenarios(i: ScenarioInput): SupplyStatus {
     const needMl = (dCamp * perKmMl + (dCamp / 4) * restMlH) * 1.3;
     if (s.water_pack * 1000 < needMl) {
       add({ key: 'waterReturn', severity: 'alarm', title: 'Pas assez d’eau pour rentrer',
-        text: `Le camp est à ${dCamp.toFixed(1)} km. Par cette chaleur il faut environ ${(needMl / 1000).toFixed(1)} L pour y arriver ; vous portez ${s.water_pack.toFixed(1)} L.`,
-        action: nearestSource && nearestSource.km < dCamp ? `Allez vers ${nearestSource.name} (${nearestSource.km} km) ou appelez le rover.` : 'Faites demi-tour maintenant, marchez aux heures fraîches, ou appelez le rover.',
+        text: `Le camp est à ${frN(dCamp)} km. Par cette chaleur il faut environ ${frN((needMl / 1000))} L pour y arriver ; vous portez ${frN(s.water_pack)} L.`,
+        action: nearestSource && nearestSource.km < dCamp ? `Allez vers ${nearestSource.name} (${frN(nearestSource.km)} km) ou appelez le rover.` : 'Faites demi-tour maintenant, marchez aux heures fraîches, ou appelez le rover.',
         params: { km: +dCamp.toFixed(1), needL: +(needMl / 1000).toFixed(1), haveL: s.water_pack } });
     }
   }
   if (waterDays < 0.5 && (!nearestSource || nearestSource.km > 15)) {
     add({ key: 'waterOut', severity: 'alarm', title: 'Bientôt plus d’eau, aucun point d’eau à portée',
-      text: `${waterL.toFixed(1)} L en tout, environ ${Math.round(waterDays * 24)} h aux besoins du jour. ${nearestSource ? `Point d’eau le plus proche : ${nearestSource.km} km.` : 'Aucun point d’eau connu en service.'}`,
+      text: `${frN(waterL)} L en tout, environ ${Math.round(waterDays * 24)} h aux besoins du jour. ${nearestSource ? `Point d’eau le plus proche : ${frN(nearestSource.km)} km.` : 'Aucun point d’eau connu en service.'}`,
       action: 'Base : envoyez de l’eau avec le rover maintenant. Stéphane : restez à l’ombre, ne bougez que la nuit.',
       params: { litres: +waterL.toFixed(1), hours: Math.round(waterDays * 24) } });
   } else if (waterDays < 2) {
     add({ key: 'waterLowStock', severity: 'warning', title: 'Réserve d’eau basse',
-      text: `${waterL.toFixed(1)} L restants, environ ${waterDays.toFixed(1)} jours à la chaleur du jour.`,
-      action: nearestSource ? `Remplissez à ${nearestSource.name} (${nearestSource.km} km${nearestSource.treated ? '' : ', à traiter'}) ou demandez un ravitaillement.` : 'Demandez un ravitaillement à la base.',
+      text: `${frN(waterL)} L restants, environ ${frN(waterDays)} jours à la chaleur du jour.`,
+      action: nearestSource ? `Remplissez à ${nearestSource.name} (${frN(nearestSource.km)} km${nearestSource.treated ? '' : ', à traiter'}) ou demandez un ravitaillement.` : 'Demandez un ravitaillement à la base.',
       params: { litres: +waterL.toFixed(1), days: +waterDays.toFixed(1) } });
   }
   if (!atCamp && s.water_pack < 0.5 && s.water_camp > 0) {
     add({ key: 'packDry', severity: 'warning', title: 'Presque plus d’eau dans le sac',
-      text: `${s.water_pack.toFixed(1)} L dans le sac.`, action: 'Remplissez le sac avant d’aller plus loin.', params: { litres: s.water_pack } });
+      text: `${frN(s.water_pack)} L dans le sac.`, action: 'Remplissez le sac avant d’aller plus loin.', params: { litres: s.water_pack } });
   }
 
   // ── Food ──
@@ -119,7 +121,7 @@ export function computeScenarios(i: ScenarioInput): SupplyStatus {
       params: { kcal: Math.round(foodKcal), days: +foodDays.toFixed(1) } });
   } else if (foodDays < 3) {
     add({ key: 'foodLowStock', severity: 'warning', title: 'Réserve de vivres basse',
-      text: `Environ ${foodDays.toFixed(1)} jours de vivres restants.`, action: 'Prévoyez un ravitaillement maintenant ; il faut du temps pour le rejoindre.',
+      text: `Environ ${frN(foodDays)} jours de vivres restants.`, action: 'Prévoyez un ravitaillement maintenant ; il faut du temps pour le rejoindre.',
       params: { kcal: Math.round(foodKcal), days: +foodDays.toFixed(1) } });
   }
   if (!atCamp && s.food_pack <= 0) {

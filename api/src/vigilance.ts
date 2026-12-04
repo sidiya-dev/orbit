@@ -1,3 +1,5 @@
+/** A number for French text: one decimal, decimal comma (4,3 km). */
+const frN = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 export type Level = 'ok' | 'watch' | 'danger';
 
 export interface VigilanceInput {
@@ -53,7 +55,7 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
 
   // 4. Heat: heat index 38 → 54 °C costs up to 20 points.
   if (i.heatIndexC !== null) {
-    add('heat', 20 * lerp01(i.heatIndexC, 38, 54), `indice de chaleur ${i.heatIndexC.toFixed(1)} °C`);
+    add('heat', 20 * lerp01(i.heatIndexC, 38, 54), `indice de chaleur ${frN(i.heatIndexC)} °C`);
   }
 
   // 5. Heart rate. A racing pulse at rest is an early heatstroke sign; very low is just as bad.
@@ -65,7 +67,7 @@ export function computeScore(i: VigilanceInput): { score: number; level: Level; 
   }
 
   // 6. Missed routines: 3 points each, max 10.
-  add('tasks', Math.min(10, i.overdueTasks * 3), `${i.overdueTasks} tâche(s) en retard`);
+  add('tasks', Math.min(10, i.overdueTasks * 3), `${i.overdueTasks} ${i.overdueTasks > 1 ? 'tâches' : 'tâche'} en retard`);
 
   for (const f of i.extra ?? []) add(f.key, f.penalty, f.detail);
 

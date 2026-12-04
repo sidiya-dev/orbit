@@ -780,6 +780,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     return true;
   };
 
+  const detectAt = new Map<string, number>();
   app.post('/api/robots/:id/state', async (req, reply) => {
     if (!requireSim(req, reply)) return;
     const body = parse(z.object({
@@ -806,6 +807,10 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     // One open sighting per animal: a new one replaces the old (acknowledged automatically), not stacked on top.
     await q("UPDATE alerts SET status = 'acked' WHERE kind = $1 AND status = 'open'", [body.kind]);
     io.emit('alerts:refresh');
+    // One sighting per kind every 10 min: a snake circling the camp is one alert, not a stream of them.
+    const lastAt = detectAt.get(body.kind) ?? 0;
+    if (Date.now() - lastAt < 10 * 60_000) return { merged: true };
+    detectAt.set(body.kind, Date.now());
     return engine.raiseAlert('warning', body.kind, `${id} a repéré ${({ snake: 'un serpent', scorpion: 'un scorpion' } as Record<string, string>)[body.kind] ?? body.kind} près du camp.`, body);
   });
 }

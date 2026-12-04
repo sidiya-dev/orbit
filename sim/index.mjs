@@ -1,7 +1,7 @@
 // ORBIT robot simulator: moves QrX16 toward its target and makes CH2019 patrol the camp.
 const API = process.env.API_URL ?? 'http://localhost:3000';
 const TOKEN = process.env.SIM_TOKEN ?? '';
-const SNAKE_CHANCE = Number(process.env.SNAKE_CHANCE ?? 0.01);
+const SNAKE_CHANCE = Number(process.env.SNAKE_CHANCE ?? 0.002);
 const TICK_MS = 2000;
 const QRX16_STEP = 0.0012;   // degrees per tick (~130 m) — fast enough for a live demo
 const HELI_STEP = 0.006;     // ~650 m per tick: about 2 minutes from the rescue base

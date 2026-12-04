@@ -137,7 +137,9 @@
     card.classList.remove('lvl-ok', 'lvl-watch', 'lvl-danger');
     card.classList.add('lvl-' + s.level);
     $('score').textContent = s.score;
-    $('level').textContent = s.lastSeen ? { ok: 'Stable', watch: 'À surveiller', danger: 'Danger' }[s.level] : 'Mission pas commencée';
+    const redOpen = (s.supplies?.scenarios || []).some((x) => x.severity === 'alarm');
+    $('level').textContent = !s.lastSeen ? 'Mission pas commencée'
+      : (s.level === 'ok' && redOpen) ? 'Attention' : { ok: 'Stable', watch: 'À surveiller', danger: 'Danger' }[s.level];
     const segs = $('gauge-segs');
     if (!segs.children.length) segs.innerHTML = '<i></i>'.repeat(20);
     Array.from(segs.children).forEach((seg, i) => seg.classList.toggle('on', i < Math.round(s.score / 5)));
@@ -250,7 +252,7 @@
 
   function renderPower(v) {
     const b = v.bank;
-    $('pw-bank').textContent = `batterie ${(b.level * 100).toFixed(1)} % · ${Math.round(b.wh)} Wh` + (b.drawW > 0 ? ` · en charge, ${b.drawW.toFixed(0)} W fournis` : '');
+    $('pw-bank').textContent = `batterie ${(b.level * 100).toFixed(1).replace('.', ',')} % · ${Math.round(b.wh)} Wh` + (b.drawW > 0 ? ` · en charge, ${b.drawW.toFixed(0)} W fournis` : '');
     const row = (name, lvl, chg) => `<li><span class="${chg ? 'chg' : ''}">${esc(name)}${chg ? ' (en charge)' : ''}</span><span class="bar"><i class="${lvl < 0.2 ? 'low' : ''}" style="width:${lvl * 100}%"></i></span><b>${Math.round(lvl * 100)}%</b></li>`;
     $('pw-list').innerHTML = row('Batterie externe', b.level, false) + v.devices.map((d) => row(d.name, d.level, d.active)).join('');
   }
@@ -290,17 +292,17 @@
 
   function renderFuel(f) {
     const w = f.water, d = f.food;
-    $('hw-have').textContent = (w.drunkMl / 1000).toFixed(1);
-    $('hw-goal').textContent = (Math.round(w.goalMl / 500) / 2).toFixed(1); // an estimate: to the half-litre
+    $('hw-have').textContent = (w.drunkMl / 1000).toFixed(1).replace('.', ',');
+    $('hw-goal').textContent = (Math.round(w.goalMl / 500) / 2).toFixed(1).replace('.', ','); // an estimate: to the half-litre
     $('hw').dataset.s = w.status; $('hw-tag').textContent = TAG[w.status];
     fuelBar('hw', w.drunkMl, w.goalMl, w.needMl);
-    $('hw-note').textContent = `Utilisé ~${(w.needMl / 1000).toFixed(1)} L · dernière boisson ${minAgo(w.lastDrinkMin)} · devrait boire toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${(w.lastHourMl / 1000).toFixed(1)} L la dernière heure` : '');
+    $('hw-note').textContent = `Utilisé ~${(w.needMl / 1000).toFixed(1).replace('.', ',')} L · dernière boisson ${minAgo(w.lastDrinkMin)} · devrait boire toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${(w.lastHourMl / 1000).toFixed(1).replace('.', ',')} L la dernière heure` : '');
     $('hf-have').textContent = d.eatenKcal;
     $('hf-goal').textContent = Math.round(d.goalKcal / 100) * 100;
     $('hf').dataset.s = d.status; $('hf-tag').textContent = TAG[d.status];
     fuelBar('hf', d.eatenKcal, d.goalKcal, d.needKcal);
     $('hf-note').textContent = `Utilisé ~${d.needKcal} kcal · dernier repas ${minAgo(d.lastMealMin)}`;
-    $('fuel-km').textContent = `${f.km.toFixed(1)} km marchés aujourd’hui${f.kmDemo ? ' · [démo : simulateur]' : ''}`;
+    $('fuel-km').textContent = `${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui${f.kmDemo ? ' · [démo : simulateur]' : ''}`;
     $('fuel-fatigue').textContent = f.fatigue >= 0.3 ? ` · fatigue ${Math.round(f.fatigue * 100)} %` : '';
     const a = f.advice.find((x) => x.severity === 'warning') || f.advice[0];
     $('fuel-advice').hidden = !a;
@@ -311,7 +313,7 @@
   }
   async function loadIntake() {
     const rows = await api('/intake');
-    const label = (r) => r.kind === 'water' ? (r.amount >= 1000 ? `${(r.amount / 1000).toFixed(1)} L d’eau` : `${r.amount} ml d’eau`)
+    const label = (r) => r.kind === 'water' ? (r.amount >= 1000 ? `${(r.amount / 1000).toFixed(1).replace('.', ',')} L d’eau` : `${r.amount} ml d’eau`)
       : r.kind === 'salts' ? 'sachet de sels' : r.amount >= 700 ? `repas · ${r.amount} kcal` : `en-cas · ${r.amount} kcal`;
     $('intake-list').innerHTML = rows.slice(0, 8).map((r) => `<li class="k-${r.kind}"><span class="mono">${fmtTime(r.ts)}</span>${esc(label(r))}</li>`).join('')
       || '<li class="muted">Il n’a encore rien noté aujourd’hui.</li>';
@@ -370,7 +372,7 @@
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(bl * toR) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
   };
-  const fmtDist = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
+  const fmtDist = (m) => (m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m / 10) * 10 + ' m');
   setInterval(() => {
     if (!state?.incident) return;
     const s = Math.floor((Date.now() - Date.parse(state.incident.openedAt)) / 1000);
@@ -486,7 +488,7 @@
   function eta(r) {
     if (r.status !== 'en_route' || r.target_lat == null) return '';
     const m = distM(r, { lat: r.target_lat, lon: r.target_lon }), s = m / (SPEED[r.id] || 65);
-    return ` · ${(m / 1000).toFixed(1)} km · ${s < 60 ? '< 1 min' : '~' + Math.round(s / 60) + ' min'}`;
+    return ` · ${(m / 1000).toFixed(1).replace('.', ',')} km · ${s < 60 ? '< 1 min' : '~' + Math.round(s / 60) + ' min'}`;
   }
   // Robots in action (/robots.js, shared with the phone)
   const bots = { me: null, delivery: null, sighting: null, hornAt: 0 };
@@ -503,7 +505,7 @@
   function renderRobots() {
     renderBots();
     $('robot-list').innerHTML = Object.values(robots).map((r) => `
-      <li><span><b>${esc(r.id === 'HELI' ? 'Hélicoptère' : r.id)}</b> <span class="muted">${esc({ rover: 'rover', sentinel: 'sentinelle', helicopter: 'hélicoptère' }[r.kind] || r.kind)}</span></span>
+      <li><span><b>${esc(r.id === 'HELI' ? 'Hélicoptère' : r.id)}</b> <span class="muted">${r.id === 'HELI' ? 'de secours' : esc({ rover: 'rover', sentinel: 'sentinelle', helicopter: 'hélicoptère' }[r.kind] || r.kind)}</span></span>
       <span class="mono"><span class="status-${esc(r.status)}">${esc({ idle: 'garé', en_route: 'en route', arrived: 'arrivé', patrol: 'patrouille' }[r.status] || r.status.replace('_', ' '))}</span>${eta(r)}${r.id === 'HELI' ? '' : ' · ' + Math.round(r.battery * 100) + '%'}</span></li>`).join('');
   }
   async function loadTasks() {
@@ -553,7 +555,7 @@
     const p = await api(`/trips/${t.id}/packlist`);
     $('trip').textContent = t.departed_at
       ? `${t.name} · partie à ${fmtTime(t.departed_at)}`
-      : `${t.name} · ${p.departureUnlocked ? 'prête' : p.blockers.length + ' blocage(s)'}`;
+      : `${t.name} · ${p.departureUnlocked ? 'prête' : p.blockers.length + (p.blockers.length > 1 ? ' blocages' : ' blocage')}`;
   }
 
   // ── Commands ──────────────────────────────────────────────────
@@ -567,7 +569,7 @@
     try {
       const r = await api('/hq/ping', { method: 'POST' });
       if (!r.connected) toast('Aucun téléphone de l’explorateur n’est connecté. La question n’a pas pu être transmise.', true);
-      else if (!r.delivered) toast(`${r.connected} téléphone(s) connecté(s), mais aucun n’a confirmé la question en 5 s. Le signal est peut-être faible.`, true);
+      else if (!r.delivered) toast(`${r.connected} ${r.connected > 1 ? 'téléphones connectés' : 'téléphone connecté'}, mais aucun n’a confirmé la question en 5 s. Le signal est peut-être faible.`, true);
       else toast(`Affiché sur ${r.delivered} téléphone${r.delivered > 1 ? 's' : ''} : « Stéphane, ça va ? »` + (r.startedClock ? '' : ' (minuteries d’alarme inchangées)'));
     } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
   };
@@ -619,9 +621,11 @@
   let demoTimer = null, demoStep = 0;
   const demoStatus = (t) => { $('demo-status').textContent = t; };
   function demoPos() {
-    // Walks slowly away from camp toward the south-west dunes.
+    // A loop of about 1 km around the camp: a demo walk never takes him tens of km away,
+    // so trail warnings ("not enough water to get back") stay true to a short outing.
     demoStep += 1;
-    return { lat: cfg.camp.lat - 0.0006 * demoStep, lon: cfg.camp.lon - 0.0009 * demoStep };
+    const a = demoStep * 0.08, r = 0.004;
+    return { lat: cfg.camp.lat + r * (Math.cos(a) - 1), lon: cfg.camp.lon + r * Math.sin(a) };
   }
   const sendTelemetry = (t) => api('/telemetry', { method: 'POST', body: t });
   const demo = {

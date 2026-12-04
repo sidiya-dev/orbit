@@ -121,7 +121,8 @@
     askBtn:   { fr: 'Ça va', en: "I'm OK" },
     askHint:  { fr: 'Ou dites « ça va » à voix haute.', en: 'Or say "I\'m OK" out loud.' },
   };
-  let lang = localStorage.getItem('orbit-lang') || 'fr';
+  let lang = 'fr'; // the voice speaks French, like the screen (an old English choice saved on the phone is ignored)
+  localStorage.removeItem('orbit-lang');
   const lit = (ml, l = 'en') => { const v = (ml / 1000).toFixed(1); return l === 'fr' ? v.replace('.', ',') : v; };
   const hrs = (min) => Math.max(1, Math.round(min / 60));
   const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);

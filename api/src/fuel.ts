@@ -1,4 +1,6 @@
 import { q } from './db.js';
+/** A number for French text: one decimal, decimal comma (4,3 km). */
+const frN = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
 /**
  * Water & food: what his body has spent today vs. what he has put back.
@@ -46,7 +48,7 @@ export interface Fuel {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const dur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
-const L = (ml: number) => (ml / 1000).toFixed(1);
+const L = (ml: number) => frN(ml / 1000);
 
 /**
  * The demo runs on a sped-up body clock (same speed as the power simulation): one real minute
@@ -152,14 +154,14 @@ export function computeFuel(real: FuelInput): Fuel {
   } else if (hours >= 2 && (sinceMealMin > mealEvery * 1.6 || balanceKcal < -1200)) {
     food = 'empty';
     advice.push({ key: 'foodEmpty', severity: 'warning', params: { sinceMealMin, deficitKcal: -balanceKcal, km: +i.km.toFixed(1) },
-      text: `Rien mangé depuis ${Math.round(sinceMealMin / 60)} h et ${i.km.toFixed(1)} km marchés${i.kmDemo ? ' (démo)' : ''}. Prenez un vrai repas avant de repartir.` });
+      text: `Rien mangé depuis ${Math.round(sinceMealMin / 60)} h et ${frN(i.km)} km marchés${i.kmDemo ? ' (démo)' : ''}. Prenez un vrai repas avant de repartir.` });
     penalties.push({ key: 'food', penalty: 10, detail: `rien mangé depuis ${Math.round(sinceMealMin / 60)} h` });
   } else if (hours >= 2 && (sinceMealMin > mealEvery || balanceKcal < -600)) {
     food = 'low';
     advice.push({ key: 'foodLow', severity: 'info', params: { sinceMealMin, km: +i.km.toFixed(1) },
       text: i.fatigue >= 0.5
         ? `Vous semblez fatigué et votre dernier repas date de ${Math.round(sinceMealMin / 60)} h. Prenez un en-cas maintenant.`
-        : `${i.km.toFixed(1)} km aujourd’hui${i.kmDemo ? ' (démo)' : ''}, dernier repas il y a ${Math.round(sinceMealMin / 60)} h. C’est l’heure d’un en-cas.` });
+        : `${frN(i.km)} km aujourd’hui${i.kmDemo ? ' (démo)' : ''}, dernier repas il y a ${Math.round(sinceMealMin / 60)} h. C’est l’heure d’un en-cas.` });
     penalties.push({ key: 'food', penalty: 4, detail: `${Math.round(sinceMealMin / 60)} h sans manger` });
   }
 
