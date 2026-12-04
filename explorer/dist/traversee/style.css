@@ -70,3 +70,41 @@ main { max-width: 620px; margin: 0 auto; padding: 16px 16px 48px; display: grid;
 .shake { animation: shake .45s ease-in-out 6; }
 @keyframes shake { 25% { transform: translate(3px, -2px) rotate(.4deg); } 50% { transform: translate(-3px, 2px) rotate(-.4deg); } 75% { transform: translate(2px, 1px); } }
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+/* ── The crossing scene ── */
+.journey { display: block; width: 100%; height: auto; margin: 10px 0; border: 1.5px solid var(--ink); background: #d9cfb8; color: var(--ink); }
+.sky-top { stop-color: #bcd3e0; } .sky-bot { stop-color: #e9e1cd; }
+.sea-top { stop-color: #4d7f99; } .sea-bot { stop-color: #23485c; }
+.sun circle { fill: #f2b544; }
+.wave { fill: #7fa9bf; opacity: .55; }
+.wave.w2 { fill: #a8c6d4; opacity: .35; }
+.w1 { animation: drift 6s linear infinite; } .w2 { animation: drift 9s linear infinite reverse; }
+@keyframes drift { to { transform: translateX(40px); } }
+.ferry { fill: #f6f0e2; stroke: #221c15; stroke-width: .8; animation: sail 40s linear infinite; }
+@keyframes sail { from { transform: translateX(-200px); } to { transform: translateX(260px); } }
+.seabed { fill: #b9a47c; }
+.land { fill: #8a9a5b; } .land.uk { fill: #7f9157; }
+.cliff { fill: none; stroke: #f4f1e8; stroke-width: 3; }
+.tube { fill: none; stroke: #5d5040; stroke-width: 9; stroke-linecap: round; opacity: .85; }
+.tube-lights { fill: none; stroke: #f2b544; stroke-width: 1.2; stroke-dasharray: 2 9; opacity: 0; }
+.under .tube-lights { opacity: .9; animation: lights 1s linear infinite; }
+@keyframes lights { to { stroke-dashoffset: -11; } }
+.train rect { fill: #cf4f17; stroke: #221c15; stroke-width: .8; }
+.train .win { fill: #f6f0e2; stroke: none; }
+.train .lamp { fill: #f2b544; }
+.under .train .lamp { filter: drop-shadow(0 0 3px #f2b544); }
+.mark circle { fill: #f6f0e2; stroke: #221c15; stroke-width: 1; }
+.mark.passed circle { fill: #cf4f17; }
+.mark text { font: 700 8px var(--mono); fill: #221c15; }
+.place { font: 600 10px var(--display); letter-spacing: .08em; text-transform: uppercase; fill: #221c15; }
+.depth { font: 600 10px var(--mono); fill: #f6f0e2; }
+/* In the tunnel the whole scene dims, as if seen from inside the carriage. */
+body.tunnel .journey { filter: brightness(.8) saturate(.85); border-color: var(--rule); }
+body.tunnel .journey.under { filter: brightness(.72) saturate(.8); }
+.event-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--card); }
+.event-card.pop { animation: pop .5s ease-out; }
+@keyframes pop { from { transform: translateY(8px) scale(.98); } }
+.event-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--signal); }
+.event-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.event-card .event { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .w1, .w2, .ferry, .under .tube-lights, .event-card.pop { animation: none; } }

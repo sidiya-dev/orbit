@@ -124,22 +124,71 @@
   const CROSSING_S = 240;
   const shake = () => {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
-    try { navigator.vibrate?.([80, 60, 120, 60, 80]); } catch { /* none */ }
+    if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([80, 60, 120, 60, 80]); } catch { /* none */ }
   };
   const EVENTS = [
-    { at: 0, fr: 'Embarquement. La liaison est coupée : la page continue avec sa dernière copie.', en: 'Boarding. The link is cut: the page keeps going with its last copy.', short: ['Embarquement', 'Boarding'], run: () => {} },
-    { at: 20, fr: 'Remous sous la Manche : l’écran tremble.', en: 'Rough water under the Channel: the screen shakes.', short: ['Remous', 'Rough water'], run: shake },
-    { at: 40, fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', short: ['Tunnel', 'Tunnel'], run: () => document.body.classList.add('tunnel') },
-    { at: 80, fr: 'Contrôle britannique : la page passe en anglais.', en: 'UK border check: the page is now in English.', short: ['Contrôle britannique', 'UK border'], run: () => { lang = 'en'; applyLang(); } },
-    { at: 110, fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', short: ['Pause en famille', 'Family break'], run: () => openQuiz() },
-    { at: 200, fr: 'Retour côté français : la page repasse en français.', en: 'Back on the French side: the page is French again.', short: ['Retour en France', 'Back in France'], run: () => { lang = 'fr'; applyLang(); } },
-    { at: 225, fr: 'Sortie du tunnel : retour à la lumière.', en: 'Out of the tunnel: back to daylight.', short: ['Sortie du tunnel', 'Tunnel exit'], run: () => document.body.classList.remove('tunnel') },
+    { at: 0, fr: 'Embarquement. La liaison est coupée : la page continue avec sa dernière copie.', en: 'Boarding. The link is cut: the page keeps going with its last copy.', key: 'board', short: ['Embarquement', 'Boarding'], run: () => {} },
+    { at: 20, fr: 'Remous sous la Manche : l’écran tremble.', en: 'Rough water under the Channel: the screen shakes.', key: 'waves', short: ['Remous', 'Rough water'], run: shake },
+    { at: 40, fr: 'Entrée dans le tunnel : mode sombre.', en: 'Into the tunnel: dark mode.', key: 'tunnel', short: ['Tunnel', 'Tunnel'], run: () => document.body.classList.add('tunnel') },
+    { at: 80, fr: 'Contrôle britannique : la page passe en anglais.', en: 'UK border check: the page is now in English.', key: 'uk', short: ['Contrôle britannique', 'UK border'], run: () => { lang = 'en'; applyLang(); } },
+    { at: 110, fr: 'Pause en famille : un quiz bilingue, sans réseau.', en: 'Family break: a bilingual quiz, no network needed.', key: 'family', short: ['Pause en famille', 'Family break'], run: () => openQuiz() },
+    { at: 200, fr: 'Retour côté français : la page repasse en français.', en: 'Back on the French side: the page is French again.', key: 'fr', short: ['Retour en France', 'Back in France'], run: () => { lang = 'fr'; applyLang(); } },
+    { at: 225, fr: 'Sortie du tunnel : retour à la lumière.', en: 'Out of the tunnel: back to daylight.', key: 'exit', short: ['Sortie du tunnel', 'Tunnel exit'], run: () => document.body.classList.remove('tunnel') },
   ];
   let timer = null, startAt = 0, nextI = 0;
   function renderSteps() {
+    if ($('marks')) drawMarks();
     $('steps').innerHTML = EVENTS.map((ev, i) => `<li class="${i < nextI ? 'done' : ''}${i === nextI - 1 ? ' now' : ''}">${esc(ev.short[lang === 'en' ? 1 : 0])}</li>`).join('');
   }
-  function show(ev) { const m = lang === 'en' ? ev.en : ev.fr; $('event').textContent = m; say(m); renderSteps(); }
+  function show(ev) {
+    const m = lang === 'en' ? ev.en : ev.fr;
+    $('event').textContent = m;
+    $('event-icon').innerHTML = ICONS[ev.key] || '';
+    const card = $('event').parentElement; card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    say(m); renderSteps();
+  }
+
+  // ── The scene: the Shuttle runs Coquelles → Folkestone and back, under the sea ──
+  // Route position over the crossing (seconds → 0 at Coquelles, 1 at Folkestone). The tunnel is 0.1 → 0.9.
+  const ROUTE = [[0, 0], [20, 0], [40, 0.1], [80, 1], [110, 1], [225, 0.1], [240, 0]];
+  const routeAt = (sec) => {
+    for (let i = 1; i < ROUTE.length; i++) {
+      const [t1, p1] = ROUTE[i], [t0, p0] = ROUTE[i - 1];
+      if (sec <= t1) return p0 + (p1 - p0) * ((sec - t0) / (t1 - t0 || 1));
+    }
+    return 0;
+  };
+  const tube = $('tube'), tubeLen = tube.getTotalLength();
+  const at = (p) => tube.getPointAtLength(Math.max(0, Math.min(1, p)) * tubeLen);
+  function drawMarks() {
+    $('marks').innerHTML = EVENTS.map((ev, i) => {
+      const pt = at(routeAt(ev.at));
+      const off = i % 2 ? 12 : -12; // stagger so stops at the same place stay readable
+      return `<g class="mark${i < nextI ? ' passed' : ''}"><circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5"/><text x="${pt.x.toFixed(1)}" y="${(pt.y + off + 3).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`;
+    }).join('');
+  }
+  let lastDir = 1;
+  function drawTrain() {
+    const sec = crossing.active ? (Date.now() - startAt) / 1000 : 0;
+    const p = routeAt(sec), a = at(p), b = at(p + 0.004);
+    const dir = routeAt(sec + 0.5) < p ? -1 : routeAt(sec + 0.5) > p ? 1 : lastDir;
+    lastDir = dir;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    $('train').setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)}) scale(${dir} 1)`);
+    const under = p > 0.12 && p < 0.88;
+    $('journey').classList.toggle('under', under);
+    $('depth').textContent = under ? (lang === 'en' ? 'about 75 m under the sea' : 'environ 75 m sous la mer') : '';
+    if (crossing.active) requestAnimationFrame(drawTrain);
+  }
+  const ICONS = {
+    board: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="3"/><path d="M4 11h16M8 16l-2 4M16 16l2 4"/><circle cx="8.5" cy="13.5" r="1"/><circle cx="15.5" cy="13.5" r="1"/></svg>',
+    waves: '<svg viewBox="0 0 24 24"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>',
+    tunnel: '<svg viewBox="0 0 24 24"><path d="M3 21V12a9 9 0 0 1 18 0v9"/><path d="M7 21v-8a5 5 0 0 1 10 0v8"/><path d="M12 17v4"/></svg>',
+    uk: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 5l18 14M21 5L3 19M12 5v14M3 12h18"/></svg>',
+    family: '<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M4 21v-4a4 4 0 0 1 8 0M12 21v-4a4 4 0 0 1 8 0"/></svg>',
+    fr: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M9 5v14M15 5v14"/></svg>',
+    exit: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+  };
   function tick(force = false) {
     const el = (Date.now() - startAt) / 1000;
     if (force && nextI < EVENTS.length) { const ev = EVENTS[nextI++]; startAt = Date.now() - ev.at * 1000; ev.run(); show(ev); }
@@ -155,6 +204,7 @@
     $('crossing').hidden = false; $('intro').hidden = true;
     startAt = Date.now(); nextI = 0;
     tick(); timer = setInterval(tick, 1000);
+    requestAnimationFrame(drawTrain);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function endCrossing() {
