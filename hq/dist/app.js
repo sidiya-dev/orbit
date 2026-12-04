@@ -80,7 +80,7 @@
     const ll = [pos.lat, pos.lon];
     const cls = 'me' + (level === 'danger' ? ' danger' : '');
     if (!markers.explorer) {
-      markers.explorer = L.marker(ll, { icon: icon('me', cls), zIndexOffset: 1000 }).addTo(map).bindTooltip('Stéphane');
+      markers.explorer = L.marker(ll, { keyboard: false, icon: icon('me', cls), zIndexOffset: 1000 }).addTo(map).bindTooltip('Stéphane');
     } else {
       markers.explorer.setLatLng(ll).setIcon(icon('me', cls));
     }
@@ -93,7 +93,7 @@
     const ll = [r.lat, r.lon];
     
     if (!markers.robots[r.id]) {
-      markers.robots[r.id] = L.marker(ll, { icon: r.id === 'QrX16' ? icon('rover', 'robot') : r.id === 'HELI' ? icon('heli', 'robot') : icon('sentinel') }).addTo(map).bindTooltip(r.id === 'HELI' ? 'Hélicoptère de secours' : r.id);
+      markers.robots[r.id] = L.marker(ll, { keyboard: false, icon: r.id === 'QrX16' ? icon('rover', 'robot') : r.id === 'HELI' ? icon('heli', 'robot') : icon('sentinel') }).addTo(map).bindTooltip(r.id === 'HELI' ? 'Hélicoptère de secours' : r.id);
     } else {
       markers.robots[r.id].setLatLng(ll);
     }
@@ -124,7 +124,7 @@
     if (a.lat == null || markers.alerts[a.id]) return;
     if (a.kind === 'dispatch') return;
     const name = a.kind === 'snake' || a.kind === 'scorpion' ? 'snake' : 'warn';
-    markers.alerts[a.id] = L.marker([a.lat, a.lon], { icon: icon(name, 'alert') }).addTo(map)
+    markers.alerts[a.id] = L.marker([a.lat, a.lon], { keyboard: false, icon: icon(name, 'alert') }).addTo(map)
       .bindTooltip(`${fmtTime(a.ts)} · ${a.message}`);
   }
 
@@ -699,8 +699,8 @@
   async function boot() {
     cfg = await api('/config');
     map.setView([cfg.camp.lat, cfg.camp.lon], 14);
-    L.marker([cfg.camp.lat, cfg.camp.lon], { icon: icon('tent') }).addTo(map).bindTooltip('Camp de base');
-    L.marker([cfg.helipad.lat, cfg.helipad.lon], { icon: icon('heli') }).addTo(map).bindTooltip('Zone d’atterrissage');
+    L.marker([cfg.camp.lat, cfg.camp.lon], { keyboard: false, icon: icon('tent') }).addTo(map).bindTooltip('Camp de base');
+    L.marker([cfg.helipad.lat, cfg.helipad.lon], { keyboard: false, icon: icon('heli') }).addTo(map).bindTooltip('Zone d’atterrissage');
     L.circle([cfg.camp.lat, cfg.camp.lon], { radius: 220, color: '#ebe2cd', weight: 1, fillOpacity: .03, dashArray: '3 6' }).addTo(map);
 
     const [s, al, rb, bb] = await Promise.all([

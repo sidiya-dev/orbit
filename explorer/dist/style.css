@@ -126,7 +126,7 @@ button > svg, .ic { width: 20px; height: 20px; fill: none; stroke: currentColor;
 .banner { margin: 12px 16px 0; padding: 12px 14px; border-left: 5px solid var(--watch); background: var(--card); font-weight: 600; box-shadow: 0 1px 0 var(--rule); }
 .banner.danger { border-left-color: var(--danger); background: var(--danger); color: #fff6ee; }
 
-main { padding: 18px 16px 110px; max-width: 560px; margin: 0 auto; }
+main { padding: 18px 16px 150px; max-width: 560px; margin: 0 auto; }
 
 /* ── Cockpit ─────────────────────────── */
 .verdict { background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px; padding: 16px 16px 10px; position: relative; }
@@ -304,7 +304,7 @@ main { padding: 18px 16px 110px; max-width: 560px; margin: 0 auto; }
 .fuel-line[data-s="dry"] .fuel-bar i, .fuel-line[data-s="over"] .fuel-bar i, .fuel-line[data-s="empty"] .fuel-bar i { background: var(--danger); }
 .fuel-bar span { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); transition: left .4s; }
 .fuel-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.chip { min-height: 40px; padding: 0 12px; font: 600 15px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); cursor: pointer; }
+.chip { min-height: 44px; padding: 0 12px; font: 600 15px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); cursor: pointer; }
 .chip:active { transform: translateY(1px); }
 .chip:disabled { opacity: .5; }
 .chip-quiet { border-style: dashed; color: var(--ink-2); margin-left: auto; }
@@ -360,7 +360,7 @@ main { padding: 18px 16px 110px; max-width: 560px; margin: 0 auto; }
 .sup-list .n { flex: 1; font-size: 15px; }
 .sup-list .q { min-width: 72px; text-align: right; }
 .sup-list .q small { color: var(--ink-2); margin-left: 3px; }
-.sup-list button { min-width: 36px; min-height: 36px; }
+.sup-list button { min-width: 44px; min-height: 44px; }
 .sup-list .zero .q { color: var(--danger); }
 .sup-top { display: block; width: 100%; text-align: left; margin-top: 10px; padding: 8px 10px; border: 0; border-left: 4px solid var(--watch, #b26b00); background: transparent; font: inherit; color: inherit; }
 .sup-top[data-s="alarm"] { border-left-color: var(--danger); font-weight: 600; }
@@ -430,7 +430,7 @@ main { padding: 18px 16px 110px; max-width: 560px; margin: 0 auto; }
 .cat-list .row > .chip { flex: none; min-width: 74px; }
 .cat-list .on > .chip { background: var(--ink); color: var(--paper); }
 .cat-list .stp { display: flex; align-items: center; gap: 6px; flex: none; }
-.cat-list .stp .chip { min-width: 34px; min-height: 34px; padding: 0; }
+.cat-list .stp .chip { min-width: 44px; min-height: 44px; padding: 0; }
 .cat-list .q { min-width: 64px; text-align: right; font-size: 14px; }
 .cat-list .q small { color: var(--ink-2); margin-left: 3px; font-size: 11px; }
 .cat-list .zero .q { color: var(--danger); }

@@ -695,8 +695,8 @@
     map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView([cfg.camp.lat, cfg.camp.lon], 14);
     tameScrollZoom(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, crossOrigin: true, attribution: '&copy; contributeurs OpenStreetMap' }).addTo(map);
-    campMarker = L.marker([cfg.camp.lat, cfg.camp.lon], { icon: pin('tent') }).addTo(map);
-    heliMarker = L.marker([cfg.helipad.lat, cfg.helipad.lon], { icon: pin('heli') }).addTo(map);
+    campMarker = L.marker([cfg.camp.lat, cfg.camp.lon], { icon: pin('tent'), keyboard: false, title: 'Camp de base', alt: 'Camp de base' }).addTo(map);
+    heliMarker = L.marker([cfg.helipad.lat, cfg.helipad.lon], { icon: pin('heli'), keyboard: false, title: 'Zone d’atterrissage', alt: 'Zone d’atterrissage' }).addTo(map);
   }
   let campMarker = null, heliMarker = null;
   function moveCampOnMap() {
@@ -706,7 +706,7 @@
   function updateMeOnMap() {
     if (!map || !position) return;
     const ll = [position.lat, position.lon];
-    if (!meMarker) { meMarker = L.marker(ll, { icon: pin('me', 'me'), zIndexOffset: 1000 }).addTo(map); map.setView(ll, 14); }
+    if (!meMarker) { meMarker = L.marker(ll, { icon: pin('me', 'me'), zIndexOffset: 1000, keyboard: false, title: 'Vous', alt: 'Vous' }).addTo(map); map.setView(ll, 14); }
     else meMarker.setLatLng(ll);
   }
   // ── Vehicles on their way: rover and helicopter, on the map and in the "coming" panel ──
@@ -728,7 +728,7 @@
     vehicles[r.id] = r;
     if (map) {
       const ll = [r.lat, r.lon];
-      if (!vMarkers[r.id]) vMarkers[r.id] = L.marker(ll, { icon: pin(r.id === 'HELI' ? 'heli' : 'rover', 'robot'), zIndexOffset: 900 }).addTo(map);
+      if (!vMarkers[r.id]) vMarkers[r.id] = L.marker(ll, { icon: pin(r.id === 'HELI' ? 'heli' : 'rover', 'robot'), zIndexOffset: 900, keyboard: false, title: r.id === 'HELI' ? 'Hélicoptère' : r.id, alt: r.id === 'HELI' ? 'Hélicoptère' : r.id }).addTo(map);
       else vMarkers[r.id].setLatLng(ll);
       if (r.id === 'QrX16') qrxMarker = vMarkers[r.id];
       if (!vLines[r.id]) vLines[r.id] = L.polyline([], { color: '#a3231a', weight: 2.5, dashArray: '6 6' }).addTo(map);
