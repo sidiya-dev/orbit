@@ -180,6 +180,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/explorer/ok', async (req, reply) => {
     if (roleOf(req.headers) === 'explorer') return engine.ack('explorer');
     if ((req.body as { simulated?: boolean } | undefined)?.simulated !== true) return reply.code(403).send({ error: 'Seul le téléphone de l’explorateur peut répondre. Le simulateur doit envoyer {simulated: true}.' });
+    // Once the rover is on its way, only Stéphane (or the base closing the incident on purpose) can stop the rescue.
+    if (['dispatched', 'on_scene', 'returning'].includes(engine.phase)) return reply.code(409).send({ error: 'Secours en cours : une réponse simulée ne peut pas rappeler le rover. Fermez l’incident si Stéphane est en sécurité.' });
     await engine.raiseAlert('info', 'vigilance', 'Réponse jouée par le simulateur de la base, pas par Stéphane.', null);
     return engine.ack('base station (simulator)');
   });

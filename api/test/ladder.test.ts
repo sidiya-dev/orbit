@@ -49,6 +49,9 @@ function makeEngine() {
   const alerts: { level: string; kind: string; topic?: string }[] = [];
   const dispatches: string[] = [];
   e.persist = async () => {};
+  e.alarmOpen = true;
+  e.offlineAlarmOpen = async () => e.alarmOpen;
+  e.closeOfflineAlarm = async () => {};
   e.raiseAlert = async (level: string, kind: string, _m: string, _p: unknown, topic?: string) => { alerts.push({ level, kind, topic }); return { id: alerts.length }; };
   e.dispatch = async (unit: string) => { dispatches.push(unit); e.phase = 'dispatched'; };
   return { e, alerts, dispatches, emitted };
@@ -124,4 +127,23 @@ test('the score recovering on its own ends the reminder', async () => {
   assert.equal(e.phase, 'nudged');
   await e.escalate(80, t0 + S, pos);
   assert.equal(e.phase, 'normal');
+});
+
+test('an unacknowledged offline alarm rings again every 5 minutes, and stops once acknowledged', async () => {
+  const { e, alerts } = makeEngine();
+  const t0 = Date.now();
+  const at = (min: number) => t0 + (config.dispatchTimeoutS + 1) * S + min * 60 * S;
+  await e.escalate(25, t0, pos, true);
+  await e.escalate(25, t0 + (config.promptTimeoutS + 1) * S, pos, true);
+  await e.escalate(25, at(0), pos, true);
+  const offline = () => alerts.filter((a) => a.kind === 'offline').length;
+  assert.equal(offline(), 1);
+  await e.escalate(25, at(3), pos, true);
+  assert.equal(offline(), 1, 'not before 5 min');
+  await e.escalate(25, at(5), pos, true);
+  assert.equal(offline(), 2, 'rings again');
+  e.alarmOpen = false;
+  await e.escalate(25, at(10), pos, true);
+  await e.escalate(25, at(15), pos, true);
+  assert.equal(offline(), 2, 'acknowledged: quiet');
 });

@@ -799,12 +799,12 @@
   function renderFuel(f) {
     const w = f.water, d = f.food;
     $('fw-drunk').textContent = litres(w.drunkMl);
-    $('fw-goal').textContent = litres(w.goalMl);
+    $('fw-goal').textContent = litres(Math.round(w.goalMl / 500) * 500); // an estimate: to the half-litre
     bar('fw', w.drunkMl, w.goalMl, w.needMl);
     $('fw').dataset.s = w.status; $('fw-tag').textContent = TAGS[w.status];
     $('fw-note').textContent = `Le corps a utilisé environ ${litres(w.needMl)} L · dernière boisson ${agoMin(w.lastDrinkMin)} · par cette chaleur, buvez toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${litres(w.lastHourMl)} L cette heure-ci` : '');
     $('ff-eaten').textContent = d.eatenKcal;
-    $('ff-goal').textContent = d.goalKcal;
+    $('ff-goal').textContent = Math.round(d.goalKcal / 100) * 100;
     bar('ff', d.eatenKcal, d.goalKcal, d.needKcal);
     $('ff').dataset.s = d.status; $('ff-tag').textContent = TAGS[d.status];
     $('ff-note').textContent = `Le corps a utilisé environ ${d.needKcal} kcal · dernier repas ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui`;

@@ -157,7 +157,7 @@
     $('last-seen').textContent = s.lastSeen ? ago(s.lastSeen) : 'jamais';
     if (s.fuel) renderFuel(s.fuel);
     $('battery').textContent = s.battery != null ? Math.round(s.battery * 100) + ' %' : '—';
-    $('heart').textContent = s.heartRate != null ? Math.round(s.heartRate) + ' bpm' : 'pas de ceinture';
+    $('heart').textContent = s.heartRate != null ? `${Math.round(s.heartRate)} bpm · ${s.heartSource === 'hq-demo' ? 'simulateur de la base' : 'ceinture Bluetooth'}` : 'pas de ceinture';
     $('position').textContent = s.position ? `${s.position.lat.toFixed(4)}, ${s.position.lon.toFixed(4)}` : '—';
     setExplorer(s.position, s.level);
     renderRescueBox();
@@ -291,12 +291,12 @@
   function renderFuel(f) {
     const w = f.water, d = f.food;
     $('hw-have').textContent = (w.drunkMl / 1000).toFixed(1);
-    $('hw-goal').textContent = (w.goalMl / 1000).toFixed(1);
+    $('hw-goal').textContent = (Math.round(w.goalMl / 500) / 2).toFixed(1); // an estimate: to the half-litre
     $('hw').dataset.s = w.status; $('hw-tag').textContent = TAG[w.status];
     fuelBar('hw', w.drunkMl, w.goalMl, w.needMl);
     $('hw-note').textContent = `Utilisé ~${(w.needMl / 1000).toFixed(1)} L · dernière boisson ${minAgo(w.lastDrinkMin)} · devrait boire toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${(w.lastHourMl / 1000).toFixed(1)} L la dernière heure` : '');
     $('hf-have').textContent = d.eatenKcal;
-    $('hf-goal').textContent = d.goalKcal;
+    $('hf-goal').textContent = Math.round(d.goalKcal / 100) * 100;
     $('hf').dataset.s = d.status; $('hf-tag').textContent = TAG[d.status];
     fuelBar('hf', d.eatenKcal, d.goalKcal, d.needKcal);
     $('hf-note').textContent = `Utilisé ~${d.needKcal} kcal · dernier repas ${minAgo(d.lastMealMin)}`;

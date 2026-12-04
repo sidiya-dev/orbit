@@ -40,9 +40,12 @@ export interface ExplorerState {
   held: string | null;
   /** The latest reading came from the base station's field simulator, not his phone. */
   demoData: boolean;
+  /** Where the pulse comes from: a real Bluetooth strap, or the base station's simulator. */
+  heartSource: 'strap' | 'hq-demo' | null;
 }
 
 const ACK_QUIET_MS = 10 * 60_000;
+const OFFLINE_REPEAT_MS = 5 * 60_000;
 /** A reaction test slower than this is a distraction, not a measure: the phone asks him to redo it. */
 export const REACTION_MAX_MS = 5000;
 const MOTION_THRESHOLD = 0.6; // m/s² above gravity = "really moving"
@@ -60,6 +63,10 @@ export class Engine {
   private silentRemindAt: number | null = null; // next reminder to the base while the phone stays silent after a close
   private campWarnedAt: number | null = null;   // pocket window ran out at camp: base told, waiting for it or for data
   private offlineWarned = false;
+  private offlineAlarmAt: number | null = null;
+  /** Is the latest offline alarm still waiting for the base? (a method so tests can answer it) */
+  async closeOfflineAlarm() { await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open' AND topic='offline-alarm'"); }
+  async offlineAlarmOpen() { return (await q("SELECT 1 FROM alerts WHERE status='open' AND topic='offline-alarm' LIMIT 1")).length > 0; }
   // Per paired phone: when it said its screen locked. Only the phone that sent the last data counts.
   screenOff = new Map<number | string, number>();
   lastDataAt = new Map<number | string, number>(); // per phone: when it last sent data
@@ -172,8 +179,8 @@ export class Engine {
       'SELECT battery FROM telemetry WHERE battery IS NOT NULL ORDER BY ts DESC LIMIT 1',
     );
     // Only trust a pulse reading from the last 2 minutes (strap may have disconnected).
-    const [pulse] = await q<{ heart_rate: number }>(
-      "SELECT heart_rate FROM telemetry WHERE heart_rate IS NOT NULL AND ts > now() - interval '2 minutes' ORDER BY ts DESC LIMIT 1",
+    const [pulse] = await q<{ heart_rate: number; source: string | null }>(
+      "SELECT heart_rate, source FROM telemetry WHERE heart_rate IS NOT NULL AND ts > now() - interval '2 minutes' ORDER BY ts DESC LIMIT 1",
     );
     const weather = await getWeather();
 
@@ -304,6 +311,7 @@ export class Engine {
       evaluatedAt: new Date(now).toISOString(),
       held,
       demoData: latest?.source === 'hq-demo',
+      heartSource: pulse ? (pulse.source === 'hq-demo' ? 'hq-demo' : 'strap') : null,
     };
     await q('INSERT INTO vigilance_log (score, level, phase, factors) VALUES ($1,$2,$3,$4)',
       [score, level, this.phase, JSON.stringify(factors)]);
@@ -370,7 +378,7 @@ export class Engine {
 
   private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false, pocketTimedOut = false, atCamp = false, inPocketWindow = false) {
     // He just said he's fine: respect it, unless the phone went silent or he dropped a further 15 points.
-    if (!silent) this.offlineWarned = false; // back online: a new silence gets a new warning
+    if (!silent) { this.offlineWarned = false; this.offlineAlarmAt = null; } // back online: a new silence gets a new warning
     // At camp, a locked phone that stays silent is probably on a table: tell the base (no "ça va ?", a locked phone
     // cannot show it), and only open an incident if it is still silent 20 min later.
     if (pocketTimedOut && silent && atCamp && (this.phase === 'normal' || this.phase === 'nudged')) {
@@ -386,7 +394,8 @@ export class Engine {
       this.promptedAt = this.promptedAt ?? now;
       this.openIncident(atCamp ? 'téléphone muet au camp 20 min après le verrouillage de l’écran' : 'téléphone muet en sortie après le verrouillage de l’écran');
       await this.raiseAlert('alarm', 'offline',
-        (atCamp ? 'Téléphone toujours muet au camp, 20 min après le premier avertissement.' : 'Téléphone muet en sortie : écran verrouillé et plus rien depuis.') + ' Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos);
+        (atCamp ? 'Téléphone toujours muet au camp, 20 min après le premier avertissement.' : 'Téléphone muet en sortie : écran verrouillé et plus rien depuis.') + ' Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos, 'offline-alarm');
+      this.offlineAlarmAt = now;
       return;
     }
     // Screen locked and still inside the pocket window: a "ça va ?" could not be seen. Wait for the window to end.
@@ -420,9 +429,19 @@ export class Engine {
         // The phone is silent: maybe a fall, maybe a dead zone or an empty battery. The rover does not leave on its own;
         // the base decides (radio, satellite phone, beacon), with his last known position.
         this.offlineWarned = true;
+        this.offlineAlarmAt = now;
         await this.raiseAlert('alarm', 'offline',
-          'Téléphone hors ligne : ni données ni réponse. Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos);
+          'Téléphone hors ligne : ni données ni réponse. Essayez la radio ou le téléphone satellite, puis envoyez QrX16 à sa dernière position s’il n’y a toujours pas de contact.', pos, 'offline-alarm');
       }
+    }
+    // Nobody at the base has acknowledged the offline alarm: ring it again every 5 minutes until someone does.
+    if (silent && this.offlineWarned && this.offlineAlarmAt !== null && now - this.offlineAlarmAt >= OFFLINE_REPEAT_MS) {
+      if (await this.offlineAlarmOpen()) {
+        this.offlineAlarmAt = now;
+        await this.closeOfflineAlarm(); // a new line, so the siren rings again
+        const min = this.lastSeenMs !== null ? Math.round((now - this.lastSeenMs) / 60_000) : null;
+        await this.raiseAlert('alarm', 'offline', `Rappel : téléphone toujours muet${min !== null ? ` depuis ${min} min` : ''}, et l’alarme n’a pas été prise en compte. Contactez-le par radio ou téléphone satellite, ou envoyez QrX16.`, pos, 'offline-alarm');
+      } else this.offlineAlarmAt = null; // the base acknowledged it: it knows
     }
   }
 

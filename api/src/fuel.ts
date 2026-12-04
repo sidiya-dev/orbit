@@ -186,19 +186,22 @@ const walk = { day: 0, lastId: 0, last: null as { lat: number; lon: number } | n
 
 export async function walkedToday(now: number, day: number) {
   if (walk.day !== day) Object.assign(walk, { day, lastId: 0, last: null, segs: [], m: 0 });
-  const rows = await q<{ id: number; ts: string; lat: number; lon: number; carried: boolean }>(
-    `SELECT id, ts, lat, lon, (motion IS NULL AND cadence IS NULL AND battery IS NULL) AS carried
+  const rows = await q<{ id: number; ts: string; lat: number; lon: number; carried: boolean; walking: boolean }>(
+    `SELECT id, ts, lat, lon, (motion IS NULL AND cadence IS NULL AND battery IS NULL) AS carried,
+            (coalesce(cadence, 0) >= 30 OR coalesce(motion, 0) >= 0.6) AS walking
      FROM telemetry WHERE lat IS NOT NULL AND ts >= to_timestamp($1 / 1000.0) AND id > $2 ORDER BY id`,
     [day, walk.lastId],
   );
   for (const r of rows) {
     walk.lastId = r.id;
     const p = { lat: r.lat, lon: r.lon };
-    if (walk.last && !r.carried) {
-      const d = metres(walk.last, p);
-      // Ignore GPS jitter (<4 m) and jumps (>300 m between fixes = bad fix or a ride).
-      if (d >= 4 && d <= 300) { walk.m += d; walk.segs.push({ ts: Date.parse(r.ts), m: d }); }
-    }
+    if (!walk.last) { walk.last = p; continue; }
+    const d = metres(walk.last, p);
+    // GPS drifts by several metres while he stands still. A step only counts when the phone also feels
+    // him walking, and when he is at least 15 m from the last counted point: drift around one spot never adds up.
+    // Jumps over 300 m between fixes are a bad fix or a ride, not walking.
+    if (d < 15) continue;
+    if (!r.carried && r.walking && d <= 300) { walk.m += d; walk.segs.push({ ts: Date.parse(r.ts), m: d }); }
     walk.last = p;
   }
   // Same sped-up body clock as water and food: only the last body-day (16 h) of walking counts,
