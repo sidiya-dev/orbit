@@ -141,7 +141,8 @@ export class Engine {
       "SELECT cadence_var FROM telemetry WHERE cadence_var IS NOT NULL AND cadence >= 60 AND ts > now() - interval '2 minutes' ORDER BY ts DESC LIMIT 1",
     );
     const [react] = await q<{ reaction_ms: number }>(
-      'SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL ORDER BY ts DESC LIMIT 1',
+      // Only a recent test says how lucid he is now: an old slow result must not keep the score down.
+      "SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL AND ts > now() - interval '1 hour' ORDER BY ts DESC LIMIT 1",
     );
     // Baseline = median of the explorer's first 5 reaction tests (his own normal).
     const [base] = await q<{ m: number | null }>(

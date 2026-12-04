@@ -164,6 +164,7 @@ export async function migrateAndSeed() {
   }
 
   // Tasks created before the French interface: rename them in place.
+  await q("UPDATE trips SET name = 'Raid de 4 jours avec QrX16' WHERE name = '4-day raid with QrX16'");
   await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Morning health check (pulse, weight, hydration)', 'Bilan santé du matin (pouls, poids, hydratation)']);
   await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Clean solar panels', 'Nettoyer les panneaux solaires']);
   await q('UPDATE tasks SET title = $2 WHERE title = $1', ['Inspect wind turbine', 'Inspecter l’éolienne']);
@@ -174,7 +175,7 @@ export async function migrateAndSeed() {
   const [{ count: tripCount }] = await q<{ count: string }>('SELECT count(*) FROM trips');
   if (Number(tripCount) === 0) {
     const [trip] = await q<{ id: number }>(
-      "INSERT INTO trips (name, days, with_robot) VALUES ('4-day raid with QrX16', 4, true) RETURNING id",
+      "INSERT INTO trips (name, days, with_robot) VALUES ('Raid de 4 jours avec QrX16', 4, true) RETURNING id",
     );
     await insertGear(trip.id, 4, true, 44);
     // Demo hook: the radio is almost empty, so departure starts blocked.

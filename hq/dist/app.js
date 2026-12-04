@@ -51,7 +51,8 @@
     el.addEventListener('mouseleave', () => { m.scrollWheelZoom.disable(); el.classList.remove('zoom-armed'); });
   }
 
-  const map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+  const map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+  L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map);
   tameScrollZoom(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18, crossOrigin: true, attribution: '&copy; contributeurs OpenStreetMap',

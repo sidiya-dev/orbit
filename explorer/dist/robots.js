@@ -129,7 +129,7 @@
         q('.me').classList.toggle('wave', !!rv.waiting);
         q('[data-rt]').textContent = rv.title;
         q('[data-reta]').textContent = rv.eta ? rv.eta : '';
-        q('[data-rs]').textContent = `${rv.sub}${rv.sub ? ' · ' : ''}battery ${Math.round(rv.battery * 100)}%`;
+        q('[data-rs]').textContent = `${rv.sub}${rv.sub ? ' · ' : ''}batterie ${Math.round(rv.battery * 100)} %`;
       }
       q('.rbx-guard').hidden = !gd;
       if (gd) {
@@ -141,7 +141,7 @@
         sn.hidden = !gd.alert;
         if (gd.alert) sn.setAttribute('transform', `translate(${(gx * 1.18).toFixed(1)} ${(gy * 1.18 + 8).toFixed(1)})`);
         q('[data-gt]').textContent = gd.title;
-        q('[data-gs]').textContent = `${gd.sub} · battery ${Math.round(gd.battery * 100)}%`;
+        q('[data-gs]').textContent = `${gd.sub} · batterie ${Math.round(gd.battery * 100)} %`;
       }
     };
   }

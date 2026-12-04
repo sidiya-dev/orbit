@@ -127,6 +127,8 @@
   const dur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
   const t = (key, params = {}) => { const v = (PHRASES[key] || UI[key])?.[lang]; return typeof v === 'function' ? v(params) : v ?? key; };
   const phrase = (key, params) => ((PHRASES[key] ? t(key, params) : null));
+  // The screen is always French; only the voice follows the FR/EN switch.
+  const screenPhrase = (key, params) => { const v = PHRASES[key]?.fr; return typeof v === 'function' ? v(params) : v ?? null; };
 
   // Natural voices first; Apple's novelty voices (Zarvox, Bells…) never.
   const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|eddy|flo|reed|sandy/i;
@@ -330,7 +332,7 @@
     if (pendingReactionMs != null) { t.reactionMs = pendingReactionMs; pendingReactionMs = null; }
     $('v-cadence').textContent = m.cadence ?? '--';
     $('v-gait').textContent = m.cadenceVar != null ? Math.round(m.cadenceVar * 100) + '%' : '--';
-    if (!Object.keys(t).length) return;
+    // Even with no sensor (desktop, sensors refused) the phone says it is alive: silence must mean silence.
     t.ts = Date.now();
     enqueue(t);
     flushQueue();
@@ -1335,12 +1337,12 @@
     if (!m || !$('mission')) return;
     $('mission').hidden = false;
     $('mission').className = 'mission ' + m.phase;
-    if ($('fuel-h')) $('fuel-h').textContent = `Eau et nourriture, jour ${m.day} (depuis 06:00)${m.phase === 'night' ? ' · nuit, rappels en pause' : ''}`;
+    if ($('fuel-h')) $('fuel-h').textContent = `Eau et nourriture, jour ${m.day} (depuis 06:00)${missionCfg.speed > 1 ? ` · temps de démo ×${missionCfg.speed}` : ''}${m.phase === 'night' ? ' · nuit, rappels en pause' : ''}`;
     document.querySelector('#mission .ms-sun-ic').style.display = m.phase === 'night' || m.phase === 'dusk' ? 'none' : '';
     document.querySelector('#mission .ms-moon-ic').style.display = m.phase === 'night' || m.phase === 'dusk' ? '' : 'none';
     $('ms-day').textContent = m.day;
     $('ms-clock').textContent = m.clock;
-    $('ms-sub').textContent = m.over ? 'Mission terminée' : `${m.date} · encore ${m.daysLeft} jour${m.daysLeft === 1 ? '' : 's'}`;
+    $('ms-sub').textContent = m.over ? 'Mission terminée' : `${m.date} · encore ${m.daysLeft} jour${m.daysLeft === 1 ? '' : 's'}${missionCfg.speed > 1 ? ` · démo ×${missionCfg.speed}` : ''}`;
     $('ms-sun').textContent = m.sunNote;
     $('ms-bar').style.width = (m.day / m.of * 100).toFixed(1) + '%';
   }
@@ -1649,7 +1651,7 @@
     socket.on('disconnect', () => { $('conn').className = 'conn off'; });
     socket.on('state:update', (st) => { renderState(st); setRescuePhase(st.phase); });
     socket.on('rescue:update', (r) => { setRescuePhase(r.phase); verdictSoon(); });
-    socket.on('explorer:nudge', (n) => { if (n.key === 'supply') { vibrate([200, 100, 200]); showBanner(n.message, n.severity === 'alarm'); say(n.title || n.message); loadSupplies(); return; } const k = n.key || 'shade'; vibrate([200, 100, 200]); showBanner(phrase(k, n.params) || n.message, /Over|Dry|Empty/.test(k)); say(k, n.params); });
+    socket.on('explorer:nudge', (n) => { if (n.key === 'supply') { vibrate([200, 100, 200]); showBanner(n.message, n.severity === 'alarm'); say(n.title || n.message); loadSupplies(); return; } const k = n.key || 'shade'; vibrate([200, 100, 200]); showBanner(screenPhrase(k, n.params) || n.message, /Over|Dry|Empty/.test(k)); say(k, n.params); });
     socket.on('explorer:prompt', (p, ack) => { showPrompt(p); ack?.('shown'); });
     socket.on('supplies:update', () => { loadSupplies(); verdictSoon(); });
     socket.on('storm:update', (x) => { storm = x; renderStorm(); verdictSoon(); });

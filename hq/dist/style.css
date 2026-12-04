@@ -28,7 +28,7 @@ h1, h2, h3, p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 button > svg, .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.tag { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.tag { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; white-space: nowrap; }
 
 /* ── Top bar ─────────────────────────── */
 .topbar {
@@ -79,7 +79,7 @@ button > svg, .ic { width: 20px; height: 20px; fill: none; stroke: currentColor;
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px 16px; min-width: 0; }
 .card-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .card-h.sub { margin-top: 18px; }
-.card-h .no { font-family: var(--mono); font-size: 11px; color: var(--signal); }
+.card-h .no { font-family: var(--mono); font-size: 12px; color: var(--signal); }
 .card-h h2 { font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; }
 h3 { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
 
@@ -157,7 +157,7 @@ h3 { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spac
 .wx-now b { display: block; font-size: 26px; line-height: 1.1; }
 .wx-now small { font-family: var(--display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .wx-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
-.wx-days div { text-align: center; font-size: 11px; color: var(--muted); padding: 6px 2px; background: var(--panel-2); min-width: 0; }
+.wx-days div { text-align: center; font-size: 12px; color: var(--muted); padding: 6px 2px; background: var(--panel-2); min-width: 0; }
 .wx-days b { display: block; font-family: var(--mono); font-size: 15px; color: var(--text); margin: 2px 0; }
 .wx-days .hot { box-shadow: inset 0 -3px 0 var(--danger); }
 .wx-days .hot b { color: var(--danger); }
@@ -175,7 +175,7 @@ h3 { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spac
 .alert-list li.alarm { border-left-color: var(--danger); }
 .alert-list li.warning { border-left-color: var(--watch); }
 .alert-list li.acked { opacity: .5; }
-.alert-list .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.alert-list .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 2px; }
 .alert-list .btn { margin-top: 8px; padding: 5px 10px; font-size: 12px; }
 .alert-list li.fresh { animation: flash 1.2s ease; }
 
@@ -230,7 +230,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .cmd-ok { border-left-color: var(--ok); } .cmd-ok svg { color: var(--ok); }
 .incident-list { list-style: none; padding: 0; margin: 0; }
 .incident-list li { padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
-.incident-list .ih { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.incident-list .ih { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .incident-list b { display: block; font-family: var(--display); font-size: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--text); margin: 2px 0; }
 .incident-list ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
 .incident-list ol li { padding: 1px 0; border: 0; font-size: 12px; }
@@ -255,7 +255,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .fuel-note { font-size: 12px; color: var(--muted); }
 .fuel-advice { margin-top: 10px; padding: 8px 10px; border-left: 3px solid var(--watch); background: rgba(226, 167, 60, .07); font-size: 13px; }
 .fuel-advice[data-s="warning"] { border-left-color: var(--danger); background: rgba(226, 73, 58, .08); }
-.fuel-legend { margin-top: 8px; font-size: 11px; color: var(--muted); }
+.fuel-legend { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .intake-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; columns: 2; column-gap: 16px; }
 .intake-list li { padding: 3px 0; break-inside: avoid; }
 .intake-list .mono { color: var(--muted); margin-right: 8px; }
@@ -277,7 +277,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .pair-new .cmd { width: auto; margin: 0; padding: 8px 12px; }
 .phone-list { list-style: none; padding: 0; margin: 12px 0 0; text-align: left; }
 .phone-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); }
-.phone-list small { display: block; color: var(--muted); font-size: 11px; }
+.phone-list small { display: block; color: var(--muted); font-size: 12px; }
 .phone-list li.revoked { opacity: .5; }
 
 .sup-scen { list-style: none; margin: 0 0 10px; padding: 0; }
@@ -286,7 +286,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .sup-scen li[data-s="alarm"] { border-left-color: var(--signal); }
 .sup-scen b { display: block; } .sup-scen i { font-style: normal; display: block; font-weight: 600; }
 .sup-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.sup-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.sup-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .sup-table td { padding: 4px 0; border-top: 1px solid var(--line); }
 .sup-table input { width: 80px; font: inherit; font-family: var(--mono); background: transparent; color: inherit; border: 1px solid var(--line); padding: 2px 4px; }
 .sup-table tr.zero td:first-child { color: var(--signal); }
@@ -320,7 +320,7 @@ body.red-alert #alarm-frame { opacity: 1; box-shadow: inset 0 0 0 4px var(--dang
 .sat-hq-msgs { list-style: none; padding: 0; margin: 0 0 8px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
 .sat-hq-msgs li { max-width: 85%; padding: 5px 8px; border: 1px solid var(--line-2); }
 .sat-hq-msgs li.hq { align-self: flex-end; border-color: var(--signal); }
-.sat-hq-msgs li.sys { align-self: center; border: 0; color: var(--muted); font-size: 11px; }
+.sat-hq-msgs li.sys { align-self: center; border: 0; color: var(--muted); font-size: 12px; }
 .sat-hq-msgs small { display: block; color: var(--muted); font-size: 10.5px; }
 .sat-hq-form { display: flex; gap: 6px; }
 .sat-hq-form input { flex: 1; min-width: 0; font: inherit; background: transparent; color: inherit; border: 1px solid var(--line-2); padding: 6px 8px; }
