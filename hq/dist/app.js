@@ -631,7 +631,7 @@
       demoStatus('Explorer collapsed: erratic gait, slow reactions, racing pulse at rest.');
     },
     stop() { clearInterval(demoTimer); demoStatus('Phone silent (no data sent).'); },
-    async ok() { await api('/explorer/ok', { method: 'POST' }); toast('Explorer answered « ça va ».'); },
+    async ok() { await api('/explorer/ok', { method: 'POST', body: { simulated: true } }); toast('Simulated answer « ça va » (logged as the base, not Stéphane).'); },
     async sos() { await api('/sos', { method: 'POST' }); },
   };
   document.querySelector('.demo-tools').addEventListener('click', (e) => {

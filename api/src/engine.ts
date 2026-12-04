@@ -46,10 +46,13 @@ export class Engine {
   incident: { openedAt: number; cause: string } | null = null;
   private carrying = false;     // explorer is riding in QrX16
   private quietUntil = 0;
+  private lastSeenMs: number | null = null;
+  // The base closed an incident while the phone was silent: don't reopen one until the phone sends something new.
+  private closedSilentAt: number | null = null;
   private offlineWarned = false;
   // Per paired phone: when it said its screen locked. Only the phone that sent the last data counts.
   screenOff = new Map<number | string, number>();
-  lastPhoneId: number | string | null = null;
+  lastDataAt = new Map<number | string, number>(); // per phone: when it last sent data
   // After "I'm OK": don't nag again for 10 min unless he goes silent or gets clearly worse.
   private ackQuietUntil = 0;
   private ackScore = 100;
@@ -72,7 +75,7 @@ export class Engine {
   private snapshot() {
     return JSON.stringify({
       phase: this.phase, promptedAt: this.promptedAt, incident: this.incident, carrying: this.carrying,
-      quietUntil: this.quietUntil, ackQuietUntil: this.ackQuietUntil, ackScore: this.ackScore,
+      quietUntil: this.quietUntil, closedSilentAt: this.closedSilentAt, ackQuietUntil: this.ackQuietUntil, ackScore: this.ackScore,
     });
   }
   async persist() {
@@ -85,12 +88,13 @@ export class Engine {
   private async restore() {
     const [row] = await q<{ data: Record<string, unknown> }>('SELECT data FROM engine_state WHERE id = 1');
     if (!row) return;
-    const d = row.data as Partial<{ phase: Phase; promptedAt: number | null; incident: { openedAt: number; cause: string } | null; carrying: boolean; quietUntil: number; ackQuietUntil: number; ackScore: number }>;
+    const d = row.data as Partial<{ phase: Phase; promptedAt: number | null; incident: { openedAt: number; cause: string } | null; carrying: boolean; quietUntil: number; closedSilentAt: number | null; ackQuietUntil: number; ackScore: number }>;
     this.phase = d.phase ?? 'normal';
     this.promptedAt = d.promptedAt ?? null;
     this.incident = d.incident ?? null;
     this.carrying = d.carrying ?? false;
     this.quietUntil = d.quietUntil ?? 0;
+    this.closedSilentAt = d.closedSilentAt ?? null;
     this.ackQuietUntil = d.ackQuietUntil ?? 0;
     this.ackScore = d.ackScore ?? 100;
     this.saved = this.snapshot();
@@ -193,10 +197,17 @@ export class Engine {
     }
 
     // Screen locked in his pocket: the phone said so just after its last data, and not too long ago.
-    const offAt = this.lastPhoneId != null ? this.screenOff.get(this.lastPhoneId) : undefined;
+    // With several paired phones, silence only counts as "in the pocket" if every phone that was sending
+    // in the last 15 min said its screen locked after its last data. The earliest lock starts the window.
+    const recent = [...this.lastDataAt].filter(([, t]) => now - t < 15 * 60_000);
+    const locks = recent.map(([id, t]) => { const off = this.screenOff.get(id); return off !== undefined && off >= t - 10_000 ? off : null; });
+    const offAt = recent.length && locks.every((x) => x !== null) ? Math.min(...(locks as number[])) : undefined;
     const atCampNow = supplies.atCamp;
     const pocketWindowS = atCampNow ? 600 : 300; // 10 min at camp, 5 min on the trail; then the normal silence rules
-    const pocketed = offAt !== undefined && lastSeen !== null && offAt >= lastSeen - 10_000 && now - offAt < pocketWindowS * 1000;
+    const pocketedNow = offAt !== undefined && lastSeen !== null;
+    const pocketed = pocketedNow && now - offAt! < pocketWindowS * 1000;
+    // On the trail, a pocket window that ran out goes straight to the base: no "ça va ?" can reach a locked phone anyway.
+    const pocketedTimedOut = pocketedNow && !pocketed && !supplies.atCamp;
     const { score, level, factors } = computeScore({
       now,
       lastSeen,
@@ -219,7 +230,10 @@ export class Engine {
 
     // No telemetry yet = mission not started: show the score but never escalate.
     this.water = fuel.water.status;
-    if (lastSeen !== null && now > this.quietUntil) await this.escalate(score, now, pos ?? null, factors.some((f) => f.key === 'silence'));
+    this.lastSeenMs = lastSeen;
+    const silent = factors.some((f) => f.key === 'silence');
+    const baseAlreadyDecided = silent && this.closedSilentAt !== null && lastSeen !== null && lastSeen <= this.closedSilentAt;
+    if (lastSeen !== null && now > this.quietUntil && !baseAlreadyDecided) await this.escalate(score, now, pos ?? null, silent, pocketedTimedOut);
     // Water and food advice pauses only while the rover is actively rescuing him (its own screen says what to do).
     // Back at camp ("safe", waiting for HQ to close the incident) he needs it as much as ever.
     if (!['dispatched', 'on_scene', 'returning'].includes(this.phase)) {
@@ -305,9 +319,18 @@ export class Engine {
     for (const k of [...this.adviceAt.keys()]) if (k.startsWith('sup:') && !sup.scenarios.some((s) => 'sup:' + s.key === k)) this.adviceAt.delete(k);
   }
 
-  private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false) {
+  private async escalate(score: number, now: number, pos: { lat: number; lon: number } | null, silent = false, pocketTimedOut = false) {
     // He just said he's fine: respect it, unless the phone went silent or he dropped a further 15 points.
     if (!silent) this.offlineWarned = false; // back online: a new silence gets a new warning
+    if (pocketTimedOut && silent && !this.offlineWarned && (this.phase === 'normal' || this.phase === 'nudged' || this.phase === 'prompted')) {
+      this.offlineWarned = true;
+      this.phase = 'alarm';
+      this.promptedAt = this.promptedAt ?? now;
+      this.openIncident('phone silent on the trail after its screen locked');
+      await this.raiseAlert('alarm', 'offline',
+        'Phone silent on the trail: its screen locked and nothing since. Try the radio or the satellite phone, then send QrX16 to his last position if there is still no contact.', pos);
+      return;
+    }
     const heardRecently = now < this.ackQuietUntil && !silent && score > this.ackScore - 15;
     if (heardRecently) return;
     if (this.phase === 'normal' && score < 70) {
@@ -556,6 +579,8 @@ export class Engine {
 
   async closeIncident(outcome = 'explorer safe at base camp') {
     if (!this.incident) return null;
+    const silentNow = this.lastSeenMs !== null && Date.now() - this.lastSeenMs > config.silenceS * 1000;
+    this.closedSilentAt = silentNow ? this.lastSeenMs : null;
     const openedAt = new Date(this.incident.openedAt);
     const timeline = await q(
       "SELECT ts, level, kind, message FROM alerts WHERE ts >= $1 AND kind <> 'snake' ORDER BY ts", [openedAt],

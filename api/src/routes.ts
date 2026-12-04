@@ -167,13 +167,21 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/telemetry', async (req, reply) => {
     const t = parse(TelemetrySchema, req.body, reply);
     if (!t) return;
-    engine.lastPhoneId = findPhone(req.headers['x-explorer-token'])?.id ?? null;
+    const ph = findPhone(req.headers['x-explorer-token']);
+    if (ph) engine.lastDataAt.set(ph.id, Date.now());
     return saveTelemetry(t, io);
   });
 
   app.get('/api/explorer/state', async () => engine.state ?? engine.evaluate());
 
-  app.post('/api/explorer/ok', async () => engine.ack('explorer'));
+  // Only Stéphane's phone answers "ça va ?" for real. The base station's simulator may play his answer,
+  // but it has to say so, and the log shows it was the base, not him.
+  app.post('/api/explorer/ok', async (req, reply) => {
+    if (roleOf(req.headers) === 'explorer') return engine.ack('explorer');
+    if ((req.body as { simulated?: boolean } | undefined)?.simulated !== true) return reply.code(403).send({ error: 'Only the explorer\'s phone can answer. The simulator must send {simulated: true}.' });
+    await engine.raiseAlert('info', 'vigilance', 'Answer played by the base station simulator, not by Stéphane.', null);
+    return engine.ack('base station (simulator)');
+  });
   // The phone's screen is about to lock (the browser will pause the app) or is back on.
   app.post('/api/explorer/screen', async (req, reply) => {
     const b = parse(z.object({ off: z.boolean() }), req.body, reply);

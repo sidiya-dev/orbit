@@ -10,7 +10,7 @@ Projet d'entraînement sur le sujet de la Nuit de l'Info 2018 : « L'assistance 
 - La base (le QG) : https://orbit.51-170-128-214.sslip.io/hq/
 - Les étiquettes QR du matériel : https://orbit.51-170-128-214.sslip.io/qr.html
 
-**Pour entrer.** La base et le téléphone sont protégés : seul le téléphone de Stéphane a le droit de parler à la base. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Pair a phone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
+**Pour entrer.** La base et le téléphone sont protégés : il faut le code de la base, ou un téléphone appairé. Une seule page est publique, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ », le jeu de notre projet La Maison. Pour le jury, on vous donne un code d'accès à la base sur place (ou demandez-le-nous). Ensuite, dans la base, « Pair a phone » affiche un QR code : scannez-le avec votre téléphone, et c'est vous, Stéphane.
 
 ---
 
@@ -53,7 +53,7 @@ Les règles de sécurité, elles, restent en temps réel, volontairement : si St
 | Immobilité | réelle | pénalité de 5 à 15 min sans mouvement |
 | Silence du téléphone | réelle | score bloqué à 25 après 2 min sans données |
 | « Ça va ? » sans réponse | réelle | base alertée après 60 s, rover après 3 min (si le téléphone parle encore) |
-| Écran verrouillé (téléphone dans la poche) | réelle | silence attendu 10 min au camp, 5 min en sortie, puis règles normales |
+| Écran verrouillé (téléphone dans la poche) | réelle | silence attendu 10 min au camp (puis règles normales), 5 min en sortie (puis la base est alertée tout de suite) |
 | Eau, nourriture, fatigue | mission (72×) | la journée du corps commence à 06:00 |
 | Routines, batteries, réserves, calendrier | mission (72×) | une routine quotidienne revient toutes les 20 min |
 | Météo | réelle | vraie météo du Namib, à l'heure réelle |
@@ -61,7 +61,7 @@ Les règles de sécurité, elles, restent en temps réel, volontairement : si St
 Deux cas où ORBIT accepte d'attendre un peu :
 
 - **La nuit, au camp**, rester immobile, c'est dormir : l'immobilité ne compte plus. Loin du camp, elle compte toujours, car ce pourrait être une chute. Le silence, le pouls et la chaleur restent surveillés.
-- **Téléphone dans la poche.** Quand l'écran se verrouille, le navigateur met l'appli en pause. Le téléphone prévient la base juste avant, et ORBIT attend 10 minutes au camp, 5 en sortie, avant de traiter le silence comme une alerte. C'est un compromis assumé : sans lui, chaque mise en poche déclenchait un incident ; avec lui, un malaise téléphone en poche est vu avec quelques minutes de retard. En sortie, l'appli garde l'écran allumé quand le téléphone le permet.
+- **Téléphone dans la poche.** Quand l'écran se verrouille, le navigateur met l'appli en pause. Le téléphone prévient la base juste avant, et ORBIT attend 10 minutes au camp, 5 en sortie, avant de traiter le silence comme une alerte. En sortie, à la fin des 5 minutes, la base est alertée directement : aucun « ça va ? » ne peut atteindre un téléphone verrouillé. C'est un compromis assumé : sans lui, chaque mise en poche déclenchait un incident ; avec lui, un malaise téléphone en poche est vu avec quelques minutes de retard. En sortie, l'appli garde l'écran allumé quand le téléphone le permet.
 
 ## Un parcours de 15 minutes
 
@@ -139,7 +139,8 @@ Sur un serveur : un enregistrement DNS A vers la machine, `DOMAIN` dans `.env`, 
 |---|---|---|
 | POST | `/api/telemetry` | `{lat, lon, motion, cadence, cadenceVar, reactionMs, battery}` |
 | GET | `/api/explorer/state` | score, niveau, phase, facteurs |
-| POST | `/api/explorer/ok` · `/api/sos` | Stéphane répond, ou appelle à l'aide |
+| POST | `/api/explorer/ok` · `/api/sos` | Stéphane répond, ou appelle à l'aide (la base peut jouer sa réponse dans le simulateur, et c'est noté comme venant de la base) |
+| GET | `/api/public/briefing` | public : la situation de départ, pour La Maison |
 | GET | `/api/weather` · `/api/storm` | météo du Namib, tempête à venir |
 | GET | `/api/mission` | jour de mission, heure, phase du jour |
 | GET/POST | `/api/trips` · `/api/trips/:id/packlist` · `/verdict` · `/depart` | préparer une sortie |
