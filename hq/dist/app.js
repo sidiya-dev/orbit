@@ -9,6 +9,7 @@
   const PHASES = ['normal', 'nudged', 'prompted', 'alarm', 'dispatched', 'on_scene', 'returning', 'safe'];
 
   let token = localStorage.getItem('orbit-hq-token') || '';
+  let askedForCode = false;
   let cfg = null;
   let state = null;
   let alerts = [];
@@ -25,8 +26,12 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
     if (res.status === 401 && path !== '/telemetry') {
-      const t = prompt('Code d’accès de la base :');
-      if (t) { localStorage.setItem('orbit-hq-token', t.trim()); location.reload(); }
+      // Several requests start together on load and can all get a 401: ask once, not once per request.
+      if (!askedForCode) {
+        askedForCode = true;
+        const t = prompt(token ? 'Ce code n’est pas le bon. Code d’accès de la base :' : 'Code d’accès de la base :');
+        if (t && t.trim()) { localStorage.setItem('orbit-hq-token', t.trim()); location.reload(); }
+      }
       throw new Error('Code d’accès requis');
     }
     const data = await res.json().catch(() => ({}));
