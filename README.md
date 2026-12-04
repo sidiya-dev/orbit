@@ -23,7 +23,7 @@ Deux façons d'avoir le téléphone de Stéphane :
 - **Le lien ci-dessus**, sur votre téléphone ou dans un onglet de l'ordinateur.
 - **Depuis la base** : « Associer un téléphone » affiche un QR code ; scannez-le avec l'appareil photo, et votre téléphone devient celui de Stéphane.
 
-Une seule page est publique sans code, `/api/public/briefing` : la situation de départ du jour (météo, sac, batteries, réserves, score de vigilance, incident ouvert ou non), sans position ni nom. Elle alimente « Le Départ » de La Maison, le casse-briques et la traversée sous la Manche.
+Une seule page est publique sans code, `/api/public/briefing` : la situation de départ du jour (sortie prévue, météo, sac, batteries, réserves, rover, verdict GO / NO-GO), sans position, sans nom et sans santé : le score de vigilance et les incidents restent privés. Elle alimente « Le Départ » de La Maison, le casse-briques et la traversée sous la Manche.
 
 Si la base affiche un incident en arrivant (« L'explorateur ne répond pas »), c'est normal : personne ne portait le téléphone. Dans la base, **Réinitialiser pour une démo** remet la journée à zéro.
 
@@ -148,6 +148,8 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 - **Les événements.** Embarquement, remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page en anglais, détails du briefing compris), pause en famille (un bouton « Le quiz est prêt », le quiz ne s'ouvre jamais tout seul), retour côté français, sortie du tunnel. « Événement suivant » fait avancer la démo ; après le dernier, le bouton devient « Arrivée » et termine la traversée.
 - **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
 - **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone (ils ne sont pas envoyés : la page n'écrit rien sur le serveur).
+
+**La Maison (CGI, « All in sur l'expérience utilisateur »).** Dépôt : https://github.com/sidiya-dev/la-maison. Le casino du savoir sur le sujet de Stéphane. Dans ORBIT, il est relié à trois endroits : sous le GO / NO-GO de l'onglet Sac (« Misez dessus à La Maison »), dans l'onglet Moi, et sur l'écran d'accueil ; la base l'ouvre depuis ses outils de démo. Le lien mène à sa table « Le Départ », qui lit la situation réelle d'ORBIT (`/api/public/briefing`) et fait miser GO, ATTENDRE ou NO-GO avant de révéler le verdict d'ORBIT.
 
 **Casse-site (Capgemini).** Son dépôt : https://github.com/sidiya-dev/casse-site (description complète et captures). `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
 
