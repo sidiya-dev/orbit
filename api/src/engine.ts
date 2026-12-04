@@ -38,9 +38,13 @@ export interface ExplorerState {
   evaluatedAt: string;
   /** Why a low score is not escalating right now (shown on both screens), or null. */
   held: string | null;
+  /** The latest reading came from the base station's field simulator, not his phone. */
+  demoData: boolean;
 }
 
 const ACK_QUIET_MS = 10 * 60_000;
+/** A reaction test slower than this is a distraction, not a measure: the phone asks him to redo it. */
+export const REACTION_MAX_MS = 5000;
 const MOTION_THRESHOLD = 0.6; // m/s² above gravity = "really moving"
 const DEFAULT_REACTION_MS = 350;
 
@@ -144,15 +148,19 @@ export class Engine {
     );
     // Only recent tests say how lucid he is now, and the median of the last three: one clumsy tap is not a diagnosis.
     const reactRows = await q<{ reaction_ms: number }>(
-      "SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL AND ts > now() - interval '1 hour' ORDER BY ts DESC LIMIT 3",
+      "SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL AND reaction_ms <= " + REACTION_MAX_MS + " AND ts > now() - interval '1 hour' ORDER BY ts DESC LIMIT 3",
     );
     const sorted = reactRows.map((r) => r.reaction_ms).sort((x, y) => x - y);
     const react = sorted.length ? { reaction_ms: sorted[Math.floor((sorted.length - 1) / 2)] } : undefined;
-    // Baseline = median of the explorer's first 5 reaction tests (his own normal).
-    const [base] = await q<{ m: number | null }>(
-      `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY reaction_ms) AS m FROM
-         (SELECT reaction_ms FROM telemetry WHERE reaction_ms IS NOT NULL ORDER BY ts ASC LIMIT 5) s`,
+    // Baseline = his own normal: the median of his tests over the past week, not counting the last hour
+    // (what we are judging), the base's simulator, or absurd results. Needs 3 tests, else the default.
+    // A rolling week means a few distracted first tests cannot hide a later slowdown forever.
+    const [base] = await q<{ m: number | null; n: string }>(
+      `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY reaction_ms) AS m, count(*) AS n FROM telemetry
+       WHERE reaction_ms BETWEEN 150 AND $1 AND ts > now() - interval '7 days' AND ts <= now() - interval '1 hour'
+         AND source IS DISTINCT FROM 'hq-demo'`, [REACTION_MAX_MS],
     );
+    if (base && Number(base.n) < 3) base.m = null;
     const [{ count: overdue }] = await q<{ count: string }>(
       `SELECT count(*) FROM tasks
        WHERE last_done_at IS NULL OR last_done_at + make_interval(secs => interval_hours * 3600 / $1) < now()`, [BODY_SPEED],
@@ -295,6 +303,7 @@ export class Engine {
       supplies,
       evaluatedAt: new Date(now).toISOString(),
       held,
+      demoData: latest?.source === 'hq-demo',
     };
     await q('INSERT INTO vigilance_log (score, level, phase, factors) VALUES ($1,$2,$3,$4)',
       [score, level, this.phase, JSON.stringify(factors)]);

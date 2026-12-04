@@ -9,7 +9,7 @@ import { createPhone, findPhone, listPhones, revokePhone } from './phones.js';
 import { SEED as SUPPLY_SEED, draw, loadSources, loadStock } from './supplies.js';
 import { loadDevices, powerView } from './power.js';
 import { missionNow, setMissionDay } from './mission.js';
-import { BODY_SPEED } from './fuel.js';
+import { BODY_SPEED, DEFAULT_SPEED, setBodySpeed } from './fuel.js';
 import { getWeather, resetWeather } from './weather.js';
 
 export const TelemetrySchema = z.object({
@@ -53,13 +53,13 @@ function requireHq(req: FastifyRequest, reply: FastifyReply) {
   return true;
 }
 
-export async function saveTelemetry(t: Telemetry, io: Server) {
+export async function saveTelemetry(t: Telemetry, io: Server, source: string | null = null) {
   const [row] = await q(
-    `INSERT INTO telemetry (ts, lat, lon, motion, cadence, cadence_var, reaction_ms, battery, heart_rate)
-     VALUES (to_timestamp($9 / 1000.0),$1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    `INSERT INTO telemetry (ts, lat, lon, motion, cadence, cadence_var, reaction_ms, battery, heart_rate, source)
+     VALUES (to_timestamp($9 / 1000.0),$1,$2,$3,$4,$5,$6,$7,$8,$10) RETURNING *`,
     [t.lat ?? null, t.lon ?? null, t.motion ?? null, t.cadence ?? null, t.cadenceVar ?? null, t.reactionMs ?? null, t.battery ?? null, t.heartRate ?? null,
       // Trust the phone's clock only within the last 24 h and not in the future.
-      t.ts && t.ts > Date.now() - 86_400_000 && t.ts <= Date.now() + 60_000 ? t.ts : Date.now()],
+      t.ts && t.ts > Date.now() - 86_400_000 && t.ts <= Date.now() + 60_000 ? t.ts : Date.now(), source],
   );
   io.to('hq').emit('telemetry:update', row);
   return row;
@@ -169,7 +169,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
     if (!t) return;
     const ph = findPhone(req.headers['x-explorer-token']);
     if (ph) engine.lastDataAt.set(ph.id, Date.now());
-    return saveTelemetry(t, io);
+    // Readings from the base station are its field simulator: marked as such, never mistaken for his phone.
+    return saveTelemetry(t, io, ph ? `phone:${ph.id}` : roleOf(req.headers) === 'hq' ? 'hq-demo' : null);
   });
 
   app.get('/api/explorer/state', async () => engine.state ?? engine.evaluate());
@@ -660,6 +661,18 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
 
   // ── Mission clock: Day N of 121, mission time of day (sped up like everything else in the demo) ──
   app.get('/api/mission', async () => missionNow());
+  // Sped-up time (demo) or real time. The mission keeps its day and hour; only the pace changes.
+  app.post('/api/demo/speed', async (req, reply) => {
+    if (!requireHq(req, reply)) return;
+    const b = parse(z.object({ fast: z.boolean() }), req.body, reply);
+    if (!b) return;
+    setBodySpeed(b.fast ? DEFAULT_SPEED : 1);
+    await q("INSERT INTO settings (key, value) VALUES ('speed', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify({ speed: BODY_SPEED })]);
+    const m = await missionNow();
+    io.emit('mission:update', m);
+    await engine.evaluate();
+    return m;
+  });
   app.post('/api/mission/day', async (req, reply) => {
     if (!requireHq(req, reply)) return;
     const b = parse(z.object({ day: z.number().int().min(1).max(121) }), req.body, reply);

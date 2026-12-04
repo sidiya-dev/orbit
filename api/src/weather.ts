@@ -74,8 +74,9 @@ export async function getWeather(): Promise<Weather> {
       windKmh: j.current.wind_speed_10m,
       heatIndexC: heatIndexC(t, rh),
       rainMm: j.current.precipitation ?? 0,
-      daily: (j.daily.time as string[]).map((date, i) => ({
-        date,
+      // Open-Meteo answers in unix seconds here: store an ISO day, like the offline estimate does.
+      daily: (j.daily.time as number[]).map((t, i) => ({
+        date: new Date(t * 1000).toISOString().slice(0, 10),
         maxTempC: j.daily.temperature_2m_max[i],
         minTempC: j.daily.temperature_2m_min[i],
         maxWindKmh: j.daily.wind_speed_10m_max[i],

@@ -6,6 +6,7 @@ import { migrateAndSeed, pool, q } from './db.js';
 import { findPhone, initPhones } from './phones.js';
 import { seedSupplies } from './supplies.js';
 import { seedPower, startPower } from './power.js';
+import { loadBodySpeed } from './fuel.js';
 import { Engine } from './engine.js';
 import { registerRoutes, saveTelemetry, TelemetrySchema } from './routes.js';
 
@@ -36,6 +37,7 @@ await initPhones();
   if (row) setCamp(row.value.lat, row.value.lon);
 }
 await seedSupplies(config.camp);
+await loadBodySpeed();
 await seedPower();
 
 const io = new Server(app.server, { cors: { origin: true } });
@@ -73,7 +75,7 @@ io.on('connection', (socket) => {
   socket.on('telemetry', async (data: unknown, cb?: (r: unknown) => void) => {
     const t = TelemetrySchema.safeParse(data);
     if (!t.success) return cb?.({ error: 'invalid telemetry' });
-    cb?.(await saveTelemetry(t.data, io));
+    cb?.(await saveTelemetry(t.data, io, socket.data.phoneId != null ? `phone:${socket.data.phoneId}` : null));
   });
 
   // Readings the phone queued while it had no network, sent in one go when it's back.
@@ -82,7 +84,7 @@ io.on('connection', (socket) => {
     let saved = 0;
     for (const item of data) {
       const t = TelemetrySchema.safeParse(item);
-      if (t.success) { await saveTelemetry(t.data, io); saved++; }
+      if (t.success) { await saveTelemetry(t.data, io, socket.data.phoneId != null ? `phone:${socket.data.phoneId}` : null); saved++; }
     }
     cb?.({ saved });
   });

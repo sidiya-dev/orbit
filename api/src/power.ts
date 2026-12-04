@@ -1,5 +1,7 @@
 import type { Server } from 'socket.io';
 import { q } from './db.js';
+// Same demo speed as the body and the mission clock (72 = one mission day in 20 real minutes, a jury review).
+import { BODY_SPEED } from './fuel.js';
 import { CABLES } from './packlist.js';
 
 /**
@@ -9,8 +11,6 @@ import { CABLES } from './packlist.js';
  */
 export interface Device { id: string; name: string; capacity_wh: number; level: number; charge_w: number; charging: boolean; sort: number; use_w: number; in_use: boolean }
 
-// Same demo speed as the body and the mission clock (72 = one mission day in 20 real minutes, a jury review).
-export const SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 72);
 const EFFICIENCY = 0.85;
 
 // The charged items from the pack list, plus his phone and heart-rate strap. `gear` links pack items here.
@@ -49,15 +49,15 @@ export function powerView(rows: Device[]) {
   const bank = rows.find((d) => d.id === 'bank')!;
   const devices = rows.filter((d) => d.id !== 'bank').map((d) => {
     const active = d.charging && d.level < 1 && bank.level > 0;
-    const pctPerMin = active ? (d.charge_w * SPEED / 60) / d.capacity_wh * 100 : 0;
-    const usePctPerMin = d.in_use ? (d.use_w * SPEED / 60) / d.capacity_wh * 100 : 0;
+    const pctPerMin = active ? (d.charge_w * BODY_SPEED / 60) / d.capacity_wh * 100 : 0;
+    const usePctPerMin = d.in_use ? (d.use_w * BODY_SPEED / 60) / d.capacity_wh * 100 : 0;
     return { ...d, active, pctPerMin: +pctPerMin.toFixed(2), fullInMin: active ? Math.ceil((1 - d.level) * 100 / pctPerMin) : null,
       usePctPerMin: +usePctPerMin.toFixed(2), emptyInMin: d.in_use && usePctPerMin > 0 ? Math.floor(d.level * 100 / usePctPerMin) : null };
   });
   const drawW = devices.filter((d) => d.active).reduce((s, d) => s + d.charge_w / EFFICIENCY, 0);
   return {
-    bank: { ...bank, wh: +(bank.level * bank.capacity_wh).toFixed(1), drawW: +drawW.toFixed(1), pctPerMin: +((drawW * SPEED / 60) / bank.capacity_wh * 100).toFixed(3) },
-    devices, speed: SPEED,
+    bank: { ...bank, wh: +(bank.level * bank.capacity_wh).toFixed(1), drawW: +drawW.toFixed(1), pctPerMin: +((drawW * BODY_SPEED / 60) / bank.capacity_wh * 100).toFixed(3) },
+    devices, speed: BODY_SPEED,
   };
 }
 
@@ -65,7 +65,7 @@ let last = Date.now();
 export function startPower(io: Server) {
   setInterval(async () => {
     const now = Date.now();
-    const dtH = ((now - last) / 3_600_000) * SPEED;
+    const dtH = ((now - last) / 3_600_000) * BODY_SPEED;
     last = now;
     try {
       const rows = await loadDevices();

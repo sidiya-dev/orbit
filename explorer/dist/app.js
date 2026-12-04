@@ -467,6 +467,8 @@
       target.onpointerdown = (e) => {
         e.stopPropagation();
         const ms = Math.round(performance.now() - shownAt);
+        // Over 5 s is a distraction, not a measure of lucidity: not recorded, he redoes it.
+        if (ms > 5000) { toast(`${ms} ms : sans doute une distraction. Refaites le test.`); finish(null); return; }
         lastReactionAt = Date.now();
         pendingReactionMs = ms;
         $('v-reaction').textContent = ms;
@@ -581,7 +583,7 @@
     Array.from(bar.children).forEach((seg, i) => seg.classList.toggle('on', i < Math.round(s.score / 5)));
     const titles = { ok: 'Tout va bien', watch: 'Ralentissez', danger: 'Stop. Reposez-vous.' };
     $('status-title').textContent = !s.lastSeen ? 'Prêt' : s.held ? 'Reposez-vous' : titles[s.level];
-    $('status-sub').textContent = s.held ? s.held : s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux';
+    $('status-sub').textContent = (s.demoData ? '[démo] ' : '') + (s.held ? s.held : s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux');
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
       : '<li class="muted">Rien. Tous les signaux sont normaux.</li>';
@@ -1332,9 +1334,12 @@
   // ── Mission clock: Day N of 121 at the demo speed ──
   let missionCfg = null;
   async function loadMission() { try { missionCfg = await api('/mission'); renderMission(); } catch {} }
+  const speedText = (sp) => `Temps accéléré ×${sp} : 1 jour de mission = ${Math.round(1440 / sp)} min réelles. Eau, nourriture, batteries et routines suivent ce rythme.`;
   function renderMission() {
     const m = OrbitMission.at(missionCfg);
     if (!m || !$('mission')) return;
+    $('speed-banner').hidden = !(missionCfg.speed > 1);
+    if (missionCfg.speed > 1) $('speed-banner').textContent = speedText(missionCfg.speed);
     $('mission').hidden = false;
     $('mission').className = 'mission ' + m.phase;
     if ($('fuel-h')) $('fuel-h').textContent = `Eau et nourriture, jour ${m.day} (depuis 06:00)${missionCfg.speed > 1 ? ` · temps de démo ×${missionCfg.speed}` : ''}${m.phase === 'night' ? ' · nuit, rappels en pause' : ''}`;

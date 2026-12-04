@@ -51,7 +51,15 @@ const L = (ml: number) => (ml / 1000).toFixed(1);
  * counts as SPEED minutes for his body. The body day starts at 06:00 of the mission day,
  * so need and intake are always counted over the same window.
  */
-export const BODY_SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 72);
+/** Default from the environment; the base station can switch it (real time = 1) and the choice is saved. */
+export const DEFAULT_SPEED = Number(process.env.BODY_SPEED ?? process.env.POWER_SPEED ?? 72);
+export let BODY_SPEED = DEFAULT_SPEED;
+export function setBodySpeed(speed: number) { BODY_SPEED = speed; }
+/** The base station's last choice, saved across restarts. */
+export async function loadBodySpeed() {
+  const [row] = await q<{ value: { speed: number } }>("SELECT value FROM settings WHERE key = 'speed'");
+  if (row && (row.value.speed === 1 || row.value.speed === DEFAULT_SPEED)) BODY_SPEED = row.value.speed;
+}
 function toBodyTime(i: FuelInput): FuelInput {
   const b = (ts: number) => i.now - (i.now - ts) * BODY_SPEED;
   // The body day is the mission day: it starts at 06:00 mission time (at most 24 body hours back).

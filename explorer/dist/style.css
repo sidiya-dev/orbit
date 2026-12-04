@@ -583,3 +583,4 @@ main { padding: 18px 16px 150px; max-width: 560px; margin: 0 auto; }
 #verdict-reasons li[data-l="wait"] b { color: var(--watch); }
 #verdict-reasons li.v-pass { color: var(--ink-2); font-size: 13px; }
 #verdict-reasons li.v-pass b { color: var(--ok); }
+.speed-banner { margin: 0 0 12px; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--card); font-size: 14px; line-height: 1.35; }

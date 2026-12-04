@@ -13,6 +13,7 @@
   let state = null;
   let alerts = [];
   let missionCfg = null;
+  const speedText = (sp) => `Temps accéléré ×${sp} : 1 jour de mission = ${Math.round(1440 / sp)} min réelles. Eau, nourriture, batteries et routines suivent ce rythme.`;
   let scoreHistory = []; // {t, score}
   let soundOn = false;
 
@@ -147,6 +148,7 @@
       li.classList.toggle('done', i < idx);
     });
 
+    if (s.demoData) $('level').textContent += ' · [démo : simulateur de la base]';
     $('held').hidden = !s.held; $('held').textContent = s.held || '';
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
@@ -178,6 +180,11 @@
   setInterval(() => {
     $('clock').textContent = new Date().toLocaleTimeString('fr-FR');
     const ms = window.OrbitMission?.at(missionCfg);
+    if (missionCfg) {
+      const fast = missionCfg.speed > 1;
+      $('speed-banner').hidden = !fast; if (fast) $('speed-banner').textContent = speedText(missionCfg.speed);
+      $('speed-btn').textContent = fast ? 'Passer en temps réel' : 'Passer en temps accéléré (démo)';
+    }
     if (ms) { $('mission').className = 'mission-pill mono ' + ms.phase; $('mission').innerHTML = `<b>Jour ${ms.day}/${ms.of}</b> · ${ms.clock} · ${ms.phase === 'night' || ms.phase === 'dusk' ? 'nuit' : 'jour'} · ${ms.date}`; }
     if (state?.lastSeen) $('last-seen').textContent = ago(state.lastSeen);
     const cd = $('countdown');
@@ -520,6 +527,10 @@
     try { const r = await api('/demo/reset', { method: 'POST', body: { day } }); missionCfg = r.mission; storm = null; renderStorm(); toast(`Prêt : jour ${day}, 06:00, tout est calme.`); } catch (e) { toast(e.message); }
   };
   $('storm-clear').onclick = async () => { try { storm = await api('/storm/simulate', { method: 'DELETE', body: {} }); renderStorm(); toast('Tempête simulée effacée.'); } catch (e) { toast(e.message); } };
+  $('speed-btn').onclick = async () => {
+    const fast = !(missionCfg?.speed > 1);
+    try { missionCfg = await api('/demo/speed', { method: 'POST', body: { fast } }); toast(fast ? 'Temps accéléré activé.' : 'Temps réel : 1 minute = 1 minute.'); } catch (e) { toast(e.message, true); }
+  };
   $('ms-jump').onclick = async () => {
     const day = Number($('ms-day-in').value);
     if (!(day >= 1 && day <= 121)) { toast('Choisissez un jour entre 1 et 121.'); return; }
@@ -533,7 +544,7 @@
     $('wx-wind').textContent = w.windKmh.toFixed(0);
     $('wx-source').textContent = w.source === 'open-meteo' ? 'en direct' : 'estimation hors ligne';
     $('wx-days').innerHTML = w.daily.map((d) => `
-      <div class="${d.maxTempC >= 43 ? 'hot' : ''}">${new Date(d.date).toLocaleDateString('fr-FR', { weekday: 'short' })}<b>${d.maxTempC.toFixed(0)}°</b>${d.maxWindKmh.toFixed(0)} km/h</div>`).join('');
+      <div class="${d.maxTempC >= 43 ? 'hot' : ''}">${new Date(d.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' })}<b>${d.maxTempC.toFixed(0)}°</b>${d.maxWindKmh.toFixed(0)} km/h</div>`).join('');
   }
   async function loadTrip() {
     const trips = await api('/trips');

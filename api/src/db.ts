@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS telemetry (
 );
 CREATE INDEX IF NOT EXISTS telemetry_ts ON telemetry (ts DESC);
 ALTER TABLE telemetry ADD COLUMN IF NOT EXISTS heart_rate DOUBLE PRECISION;
+ALTER TABLE telemetry ADD COLUMN IF NOT EXISTS source TEXT; -- 'phone:<id>' or 'hq-demo' (the base station's field simulator)
 CREATE TABLE IF NOT EXISTS intake (
   id SERIAL PRIMARY KEY,
   ts TIMESTAMPTZ NOT NULL DEFAULT now(),

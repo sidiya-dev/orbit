@@ -46,6 +46,7 @@
     </div>
   </header>
 
+  <p id="speed-banner" class="speed-banner" hidden></p>
   <div id="alarm-banner" class="alarm-banner" role="alert" hidden>
     <strong id="alarm-title">L’explorateur ne répond pas</strong>
     <span id="alarm-text"></span>
@@ -203,6 +204,7 @@
       <label class="ms-jump">Jour de mission <input id="ms-day-in" type="number" min="1" max="121" value="1"></label>
       <button class="btn" id="ms-jump">Aller à ce jour</button>
       <button class="btn btn-primary" id="demo-reset" title="Ferme l’incident, efface alertes et tempête, recharge chaque appareil, remplit les réserves, valide les routines, gare QrX16 au camp et démarre le jour choisi à 06:00">Réinitialiser pour une démo</button>
+      <button class="btn" id="speed-btn">Passer en temps réel</button>
       <button class="btn" id="storm-sim">Simuler une tempête de sable dans 20 min</button>
       <button class="btn" id="storm-clear">Effacer la tempête simulée</button>
       <button class="btn" data-demo="walk">Marche normale</button>
