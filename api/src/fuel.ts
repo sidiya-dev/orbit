@@ -25,6 +25,7 @@ export interface FuelInput {
   heatIndexC: number;
   dayMaxC: number;             // today's forecast high, for the daily goal
   km: number;                  // walked today
+  kmDemo?: boolean;            // part of it came from the base station's field simulator
   kmLastHour: number;
   fatigue: number;             // 0..1
   water: { ts: number; ml: number }[];  // today
@@ -36,6 +37,7 @@ export interface Fuel {
   water: { status: WaterStatus; drunkMl: number; needMl: number; goalMl: number; balanceMl: number; lastHourMl: number; lastDrinkMin: number | null; everyMin: number };
   food: { status: FoodStatus; eatenKcal: number; needKcal: number; goalKcal: number; balanceKcal: number; lastMealMin: number | null };
   km: number;
+  kmDemo: boolean;
   fatigue: number;
   advice: Advice[];
   penalties: { key: string; penalty: number; detail: string }[];
@@ -150,14 +152,14 @@ export function computeFuel(real: FuelInput): Fuel {
   } else if (hours >= 2 && (sinceMealMin > mealEvery * 1.6 || balanceKcal < -1200)) {
     food = 'empty';
     advice.push({ key: 'foodEmpty', severity: 'warning', params: { sinceMealMin, deficitKcal: -balanceKcal, km: +i.km.toFixed(1) },
-      text: `Rien mangé depuis ${Math.round(sinceMealMin / 60)} h et ${i.km.toFixed(1)} km marchés. Prenez un vrai repas avant de repartir.` });
+      text: `Rien mangé depuis ${Math.round(sinceMealMin / 60)} h et ${i.km.toFixed(1)} km marchés${i.kmDemo ? ' (démo)' : ''}. Prenez un vrai repas avant de repartir.` });
     penalties.push({ key: 'food', penalty: 10, detail: `rien mangé depuis ${Math.round(sinceMealMin / 60)} h` });
   } else if (hours >= 2 && (sinceMealMin > mealEvery || balanceKcal < -600)) {
     food = 'low';
     advice.push({ key: 'foodLow', severity: 'info', params: { sinceMealMin, km: +i.km.toFixed(1) },
       text: i.fatigue >= 0.5
         ? `Vous semblez fatigué et votre dernier repas date de ${Math.round(sinceMealMin / 60)} h. Prenez un en-cas maintenant.`
-        : `${i.km.toFixed(1)} km aujourd’hui, dernier repas il y a ${Math.round(sinceMealMin / 60)} h. C’est l’heure d’un en-cas.` });
+        : `${i.km.toFixed(1)} km aujourd’hui${i.kmDemo ? ' (démo)' : ''}, dernier repas il y a ${Math.round(sinceMealMin / 60)} h. C’est l’heure d’un en-cas.` });
     penalties.push({ key: 'food', penalty: 4, detail: `${Math.round(sinceMealMin / 60)} h sans manger` });
   }
 
@@ -165,6 +167,7 @@ export function computeFuel(real: FuelInput): Fuel {
     water: { status: water, drunkMl, needMl, goalMl, balanceMl, lastHourMl, lastDrinkMin, everyMin },
     food: { status: food, eatenKcal, needKcal, goalKcal, balanceKcal, lastMealMin },
     km: +i.km.toFixed(2),
+    kmDemo: !!i.kmDemo && i.km > 0,
     fatigue: +i.fatigue.toFixed(2),
     advice,
     penalties,
@@ -182,13 +185,14 @@ function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }
 }
 
 // Distance is summed incrementally so a long day doesn't re-read every GPS point each tick.
-const walk = { day: 0, lastId: 0, last: null as { lat: number; lon: number } | null, segs: [] as { ts: number; m: number }[], m: 0 };
+const walk = { day: 0, lastId: 0, last: null as { lat: number; lon: number } | null, segs: [] as { ts: number; m: number }[], m: 0, demoM: 0 };
 
 export async function walkedToday(now: number, day: number) {
-  if (walk.day !== day) Object.assign(walk, { day, lastId: 0, last: null, segs: [], m: 0 });
-  const rows = await q<{ id: number; ts: string; lat: number; lon: number; carried: boolean; walking: boolean }>(
+  if (walk.day !== day) Object.assign(walk, { day, lastId: 0, last: null, segs: [], m: 0, demoM: 0 });
+  const rows = await q<{ id: number; ts: string; lat: number; lon: number; carried: boolean; walking: boolean; demo: boolean | null }>(
     `SELECT id, ts, lat, lon, (motion IS NULL AND cadence IS NULL AND battery IS NULL) AS carried,
-            (coalesce(cadence, 0) >= 30 OR coalesce(motion, 0) >= 0.6) AS walking
+            (coalesce(cadence, 0) >= 30 OR coalesce(motion, 0) >= 0.6) AS walking,
+            source = 'hq-demo' AS demo
      FROM telemetry WHERE lat IS NOT NULL AND ts >= to_timestamp($1 / 1000.0) AND id > $2 ORDER BY id`,
     [day, walk.lastId],
   );
@@ -201,14 +205,14 @@ export async function walkedToday(now: number, day: number) {
     // him walking, and when he is at least 15 m from the last counted point: drift around one spot never adds up.
     // Jumps over 300 m between fixes are a bad fix or a ride, not walking.
     if (d < 15) continue;
-    if (!r.carried && r.walking && d <= 300) { walk.m += d; walk.segs.push({ ts: Date.parse(r.ts), m: d }); }
+    if (!r.carried && r.walking && d <= 300) { walk.m += d; if (r.demo) walk.demoM += d; walk.segs.push({ ts: Date.parse(r.ts), m: d }); }
     walk.last = p;
   }
   // Same sped-up body clock as water and food: only the last body-day (16 h) of walking counts,
   // and "last hour" is one body hour, so need and intake are measured over the same window.
   const kmSince = (ms: number) => walk.segs.filter((s) => now - s.ts < ms).reduce((a, s) => a + s.m, 0) / 1000;
   walk.segs = walk.segs.filter((s) => now - s.ts < 3_600_000 / BODY_SPEED);
-  return { km: walk.m / 1000, kmLastHour: kmSince(3_600_000 / BODY_SPEED) };
+  return { km: walk.m / 1000, kmDemo: walk.demoM > 0, kmLastHour: kmSince(3_600_000 / BODY_SPEED) };
 }
 
 export async function loadIntake(day: number) {

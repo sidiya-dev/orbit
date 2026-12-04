@@ -576,7 +576,7 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => sos.addEventListener(ev, cancelSos));
 
   // ── Status bar ────────────────────────────────────────────────
-  let lastLevel = 'ok';
+  let lastLevel = 'ok', lastState = null;
   function renderState(s) {
     const dot = $('status-dot');
     dot.className = 'status-score lvl-' + s.level;
@@ -588,7 +588,9 @@
     bar.className = 'score-bar lvl-' + s.level;
     Array.from(bar.children).forEach((seg, i) => seg.classList.toggle('on', i < Math.round(s.score / 5)));
     const titles = { ok: 'Tout va bien', watch: 'Ralentissez', danger: 'Stop. Reposez-vous.' };
-    $('status-title').textContent = !s.lastSeen ? 'Prêt' : s.held ? 'Reposez-vous' : titles[s.level];
+    lastState = s;
+    const redBanner = !$('banner').hidden && $('banner').classList.contains('danger');
+    $('status-title').textContent = !s.lastSeen ? 'Prêt' : s.held ? 'Reposez-vous' : (redBanner && s.level === 'ok') ? 'Attention' : titles[s.level];
     $('status-sub').textContent = (s.demoData ? '[démo] ' : '') + (s.held ? s.held : s.factors.length ? s.factors.map((f) => f.detail).join(' · ') : 'Tous les signaux sont normaux');
     $('factors').innerHTML = s.factors.length
       ? s.factors.map((f) => `<li><span>${esc(f.detail)}</span><b>−${f.penalty}</b></li>`).join('')
@@ -671,13 +673,18 @@
     } catch (err) { toast(err.message); }
   };
 
+  // Warnings that only make sense away from camp. The server may still hold an older position,
+  // so the phone checks its own: no "turn back" while it says "you are at camp".
+  const TRAIL_ONLY = new Set(['waterReturn', 'packDry', 'packNoFood']);
+  const phoneAtCamp = () => !!(cfg && position && metres(position, cfg.camp) < 60);
   function showBanner(text, danger = false, ms = 12000) {
     const b = $('banner');
     b.textContent = text;
     b.className = 'banner' + (danger ? ' danger' : '');
     b.hidden = false;
+    if (danger && $('status-title').textContent === 'Tout va bien') $('status-title').textContent = 'Attention';
     clearTimeout(showBanner.t);
-    showBanner.t = setTimeout(() => { b.hidden = true; }, ms);
+    showBanner.t = setTimeout(() => { b.hidden = true; if (lastState) renderState(lastState); }, ms);
   }
 
   // ── Cockpit ───────────────────────────────────────────────────
@@ -805,15 +812,19 @@
   function renderFuel(f) {
     const w = f.water, d = f.food;
     $('fw-drunk').textContent = litres(w.drunkMl);
-    $('fw-goal').textContent = litres(Math.round(w.goalMl / 500) * 500); // an estimate: to the half-litre
+    const goalL = Math.round(w.goalMl / 500) * 500; // an estimate: to the half-litre
+    if (renderFuel.goal && goalL !== renderFuel.goal) renderFuel.goalWas = renderFuel.goal;
+    renderFuel.goal = goalL;
+    $('fw-goal').textContent = litres(goalL);
     bar('fw', w.drunkMl, w.goalMl, w.needMl);
     $('fw').dataset.s = w.status; $('fw-tag').textContent = TAGS[w.status];
-    $('fw-note').textContent = `Le corps a utilisé environ ${litres(w.needMl)} L · dernière boisson ${agoMin(w.lastDrinkMin)} · par cette chaleur, buvez toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${litres(w.lastHourMl)} L cette heure-ci` : '');
+    $('fw-note').textContent = `Le corps a utilisé environ ${litres(w.needMl)} L · dernière boisson ${agoMin(w.lastDrinkMin)} · par cette chaleur, buvez toutes les ${w.everyMin} min` + (w.lastHourMl ? ` · ${litres(w.lastHourMl)} L cette heure-ci` : '')
+      + (renderFuel.goalWas ? ` · objectif passé de ${litres(renderFuel.goalWas)} à ${litres(goalL)} L : il suit la chaleur du jour et la marche` : '');
     $('ff-eaten').textContent = d.eatenKcal;
     $('ff-goal').textContent = Math.round(d.goalKcal / 100) * 100;
     bar('ff', d.eatenKcal, d.goalKcal, d.needKcal);
     $('ff').dataset.s = d.status; $('ff-tag').textContent = TAGS[d.status];
-    $('ff-note').textContent = `Le corps a utilisé environ ${d.needKcal} kcal · dernier repas ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui`;
+    $('ff-note').textContent = `Le corps a utilisé environ ${d.needKcal} kcal · dernier repas ${agoMin(d.lastMealMin)} · ${f.km.toFixed(1).replace('.', ',')} km marchés aujourd’hui${f.kmDemo ? ' [démo : simulateur de la base]' : ''}`;
     const a = f.advice.find((x) => x.severity === 'warning') || f.advice[0];
     $('fuel-advice').hidden = !a;
     if (a) { $('fuel-advice').textContent = screenPhrase(a.key, a.params) || a.text; $('fuel-advice').dataset.s = a.severity; }
@@ -1670,7 +1681,7 @@
     socket.on('disconnect', () => { $('conn').className = 'conn off'; });
     socket.on('state:update', (st) => { renderState(st); setRescuePhase(st.phase); });
     socket.on('rescue:update', (r) => { setRescuePhase(r.phase); verdictSoon(); });
-    socket.on('explorer:nudge', (n) => { if (n.key === 'supply') { vibrate([200, 100, 200]); showBanner(n.message, n.severity === 'alarm'); say(n.title || n.message); loadSupplies(); return; } const k = n.key || 'shade'; vibrate([200, 100, 200]); showBanner(screenPhrase(k, n.params) || n.message, /Over|Dry|Empty/.test(k)); say(k, n.params); });
+    socket.on('explorer:nudge', (n) => { if (n.key === 'supply' && TRAIL_ONLY.has(n.scenario) && phoneAtCamp()) return; if (n.key === 'supply') { vibrate([200, 100, 200]); showBanner(n.message, n.severity === 'alarm'); say(n.title || n.message); loadSupplies(); return; } const k = n.key || 'shade'; vibrate([200, 100, 200]); showBanner(screenPhrase(k, n.params) || n.message, /Over|Dry|Empty/.test(k)); say(k, n.params); });
     socket.on('explorer:prompt', (p, ack) => { showPrompt(p); ack?.('shown'); });
     socket.on('supplies:update', () => { loadSupplies(); verdictSoon(); });
     socket.on('storm:update', (x) => { storm = x; renderStorm(); verdictSoon(); });

@@ -300,7 +300,7 @@
     $('hf').dataset.s = d.status; $('hf-tag').textContent = TAG[d.status];
     fuelBar('hf', d.eatenKcal, d.goalKcal, d.needKcal);
     $('hf-note').textContent = `Utilisé ~${d.needKcal} kcal · dernier repas ${minAgo(d.lastMealMin)}`;
-    $('fuel-km').textContent = `${f.km.toFixed(1)} km marchés aujourd’hui`;
+    $('fuel-km').textContent = `${f.km.toFixed(1)} km marchés aujourd’hui${f.kmDemo ? ' · [démo : simulateur]' : ''}`;
     $('fuel-fatigue').textContent = f.fatigue >= 0.3 ? ` · fatigue ${Math.round(f.fatigue * 100)} %` : '';
     const a = f.advice.find((x) => x.severity === 'warning') || f.advice[0];
     $('fuel-advice').hidden = !a;

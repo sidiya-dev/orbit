@@ -377,7 +377,7 @@ export class Engine {
       const every = Math.max(2, (sc.severity === 'alarm' ? 15 : sc.severity === 'warning' ? 60 : 180) / BODY_SPEED);
       if (now - (this.adviceAt.get(k) ?? 0) < every * 60_000) continue;
       this.adviceAt.set(k, now);
-      this.io.to('explorer').emit('explorer:nudge', { key: 'supply', title: sc.title, severity: sc.severity, params: sc.params, message: `${sc.title}. ${sc.action}` });
+      this.io.to('explorer').emit('explorer:nudge', { key: 'supply', scenario: sc.key, title: sc.title, severity: sc.severity, params: sc.params, message: `${sc.title}. ${sc.action}` });
       if (sc.severity !== 'info') await this.raiseAlert(sc.severity, 'supplies', `${sc.title}: ${sc.text} ${sc.action}`, pos, 'sup:' + sc.key);
     }
     for (const k of [...this.adviceAt.keys()]) if (k.startsWith('sup:') && !sup.scenarios.some((s) => 'sup:' + s.key === k)) this.adviceAt.delete(k);
