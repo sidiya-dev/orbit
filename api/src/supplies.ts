@@ -201,6 +201,7 @@ export async function seedSupplies(camp: { lat: number; lon: number }) {
   await q(`UPDATE water_sources SET name = 'Source du lit de rivière', note = 'Saisonnière. À traiter avant de boire.' WHERE name = 'Spring in the dry river bed'`);
   await q(`UPDATE water_sources SET name = 'Cache de ravitaillement B', note = 'Jerricans scellés, 40 L.' WHERE name = 'Resupply cache B'`);
   for (const g of generatePackList(2, true, 35)) await q('UPDATE gear SET name = $2 WHERE qr_code = $1', [g.qrCode, g.name]);
+  await q("UPDATE gear SET qty = replace(replace(qty, ' meals', ' repas'), '1 set', '1 lot') WHERE qty LIKE '% meals' OR qty = '1 set'");
 }
 
 export async function loadStock() {

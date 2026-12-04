@@ -64,6 +64,7 @@ export class Engine {
   private campWarnedAt: number | null = null;   // pocket window ran out at camp: base told, waiting for it or for data
   private offlineWarned = false;
   private offlineAlarmAt: number | null = null;
+  private prunedAt = 0;
   /** Is the latest offline alarm still waiting for the base? (a method so tests can answer it) */
   async closeOfflineAlarm() { await q("UPDATE alerts SET status='acked', acked_at=now() WHERE status='open' AND topic='offline-alarm'"); }
   async offlineAlarmOpen() { return (await q("SELECT 1 FROM alerts WHERE status='open' AND topic='offline-alarm' LIMIT 1")).length > 0; }
@@ -315,6 +316,12 @@ export class Engine {
     };
     await q('INSERT INTO vigilance_log (score, level, phase, factors) VALUES ($1,$2,$3,$4)',
       [score, level, this.phase, JSON.stringify(factors)]);
+    // The black box shows the last 30 minutes and incident reports keep their own timeline:
+    // a week of history is plenty. Trim once an hour so the table never grows without end.
+    if (now - this.prunedAt > 3_600_000) {
+      this.prunedAt = now;
+      await q("DELETE FROM vigilance_log WHERE ts < now() - interval '7 days'");
+    }
     this.io.emit('state:update', this.state);
     await this.persist();
     return this.state;

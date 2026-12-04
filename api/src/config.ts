@@ -9,8 +9,8 @@ export const config = {
   // Optional phone number of the base station: the explorer's app offers a text message when it has no data signal.
   basePhone: process.env.BASE_PHONE ?? '',
   camp: { lat: num(process.env.CAMP_LAT, -24.727), lon: num(process.env.CAMP_LON, 15.34) },
-  promptTimeoutS: num(process.env.PROMPT_TIMEOUT_S, 60),
-  dispatchTimeoutS: num(process.env.DISPATCH_TIMEOUT_S, 180),
+  promptTimeoutS: num(process.env.PROMPT_TIMEOUT_S, 120), // gloves, wind, a pocket: two minutes, with the question repeated at 30 s
+  dispatchTimeoutS: num(process.env.DISPATCH_TIMEOUT_S, 240),
   silenceS: num(process.env.SILENCE_S, 120),
   evalIntervalMs: 5000,
 };

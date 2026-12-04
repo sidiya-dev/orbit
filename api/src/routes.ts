@@ -626,7 +626,8 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
       weather: { tempC: Math.round(w.temperatureC), feelsC: Math.round(w.heatIndexC), windKmh: Math.round(w.windKmh),
         peakC: Math.round(Math.max(...days.map((d: { maxTempC: number }) => d.maxTempC))), peakWindKmh: Math.round(Math.max(...days.map((d: { maxWindKmh: number }) => d.maxWindKmh))),
         storm: engine.storm ? { kind: engine.storm.kind, inMin: Math.round((engine.storm.startsAt - Date.now()) / 60000), gustKmh: engine.storm.gustKmh } : null },
-      pack: s ? { total: s.gear.filter((g: { critical: boolean }) => g.critical).length, packed: s.gear.filter((g: { critical: boolean; checked: boolean }) => g.critical && g.checked).length,
+      // Same count as the phone: every item on the list, and how many of them are indispensable.
+      pack: s ? { total: s.gear.length, packed: s.gear.filter((g: { checked: boolean }) => g.checked).length, critical: s.gear.filter((g: { critical: boolean }) => g.critical).length,
         devices: s.gear.filter((g: { needs_charge: boolean; device_id: string }) => g.needs_charge && g.device_id !== 'bank').map((g: { name: string; battery: number }) => ({ name: g.name, level: Math.round((g.battery ?? 0) * 100) })),
         minBattery: Math.round(s.minBattery * 100) } : null,
       stock: await (async () => { const { stock } = await loadStock(); return { waterL: Math.round(stock.water_pack + stock.water_camp), foodKcal: Math.round(stock.food_pack + stock.food_camp), salts: stock.salts,

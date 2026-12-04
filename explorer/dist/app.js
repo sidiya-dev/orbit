@@ -504,6 +504,7 @@
 
   // ── « Ça va ? » prompt with voice answer ──────────────────────
   let promptTimer = null, recognizer = null;
+  let promptRepeat = null;
   function showPrompt(p) {
     if (reactionResolve) { $('reaction').hidden = true; reactionResolve(null); reactionResolve = null; }
     const el = $('prompt');
@@ -521,6 +522,9 @@
     tick();
     promptTimer = setInterval(tick, 1000);
     setTimeout(listen, 1800); // after the voice finishes
+    // Wind, a pocket: ask again aloud after 30 s if he has not answered.
+    clearTimeout(promptRepeat);
+    promptRepeat = setTimeout(() => { if (!$('prompt').hidden) { vibrate([400, 200, 400]); say('ask'); setTimeout(listen, 1800); } }, 30_000);
   }
   function hidePrompt() {
     $('prompt').hidden = true;
@@ -550,6 +554,8 @@
     toast(how === 'voice' ? 'Bien entendu. La base est prévenue.' : 'La base sait que ça va.');
   }
   $('prompt-ok').onclick = () => answerOk('tap');
+  // With gloves, any tap on the question screen means « ça va »: no need to hit the button.
+  $('prompt').addEventListener('click', (e) => { if (!$('prompt').hidden && !e.target.closest('#prompt-ok')) answerOk('tap'); });
 
   // ── SOS: hold 2 s ─────────────────────────────────────────────
   let sosTimer = null;
@@ -1335,6 +1341,13 @@
   let missionCfg = null;
   async function loadMission() { try { missionCfg = await api('/mission'); renderMission(); } catch {} }
   const speedText = (sp) => `Temps accéléré ×${sp} : 1 jour de mission = ${Math.round(1440 / sp)} min réelles. Eau, nourriture, batteries et routines suivent ce rythme.`;
+  // Routines run on the mission clock, like the header: say when in mission time, not in real time.
+  function dueText(iso) {
+    const m = OrbitMission.at(missionCfg, Date.parse(iso));
+    if (!m) return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const today = OrbitMission.at(missionCfg);
+    return (today && m.day === today.day ? '' : `jour ${m.day}, `) + m.clock;
+  }
   function renderMission() {
     const m = OrbitMission.at(missionCfg);
     if (!m || !$('mission')) return;
@@ -1540,7 +1553,7 @@
     const tasks = await api('/tasks');
     $('task-list').innerHTML = tasks.map((t) => `
       <li class="${t.overdue ? 'overdue' : ''}">
-        <span class="t">${esc(t.title)}<small>${t.overdue ? 'À faire maintenant' : 'Prochaine : ' + new Date(t.due_at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span>
+        <span class="t">${esc(t.title)}<small>${t.overdue ? 'À faire maintenant' : 'Prochaine : ' + dueText(t.due_at)}</small></span>
         <button class="btn" data-done="${t.id}">${t.overdue ? 'Fait' : 'Noter'}</button>
       </li>`).join('');
   }
