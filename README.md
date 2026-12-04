@@ -98,7 +98,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 - **La liaison.** « Lancer la traversée » joue 4 minutes : signal faible à l'embarquement (requêtes lentes, souvent perdues, nouvel essai toutes les 6 s), puis liaison vraiment coupée dans le tunnel (plus aucune requête), puis resynchronisation à la sortie.
 - **Les événements.** Embarquement, remous (l'écran tremble), tunnel (mode sombre), contrôle britannique (page en anglais, détails du briefing compris), pause en famille (un bouton « Le quiz est prêt », le quiz ne s'ouvre jamais tout seul), retour côté français, sortie du tunnel. « Événement suivant » fait avancer la démo ; après le dernier, le bouton devient « Arrivée » et termine la traversée.
 - **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
-- **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone et les envoie au retour de la liaison.
+- **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone (ils ne sont pas envoyés : la page n'écrit rien sur le serveur).
 
 **Casse-site (Capgemini).** `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
 
