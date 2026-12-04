@@ -92,7 +92,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 
 ## Défis partenaires, à côté d'ORBIT
 
-**Traversée sous la Manche (Getlink-Eurotunnel).** `/traversee/` est une page à part, à côté d'ORBIT, ouverte depuis l'écran d'accueil du téléphone, l'onglet Moi et les outils de démo de la base.
+**Traversée sous la Manche (Getlink-Eurotunnel).** Description complète et captures : [explorer/dist/traversee/README.md](explorer/dist/traversee/README.md). `/traversee/` est une page à part, à côté d'ORBIT, ouverte depuis l'écran d'accueil du téléphone, l'onglet Moi et les outils de démo de la base.
 
 - **Données.** Elle lit le briefing public d'ORBIT (`/api/public/briefing`, sans clé, rien n'est écrit), garde la dernière copie sur le téléphone et a son propre service worker (`traversee/sw.js`) : elle s'ouvre et reste utilisable sans réseau.
 - **La liaison.** « Lancer la traversée » joue 4 minutes : signal faible à l'embarquement (requêtes lentes, souvent perdues, nouvel essai toutes les 6 s), puis liaison vraiment coupée dans le tunnel (plus aucune requête), puis resynchronisation à la sortie.
@@ -100,7 +100,7 @@ On a choisi chaque outil pour une raison qu'on peut dire en une phrase.
 - **Voix.** Interrupteur « Voix » à côté du chrono, coupé par défaut, réglage gardé sur le téléphone.
 - **Pour la famille.** Un quiz bilingue de 8 questions et « Saute, Shuttle ! », un jeu à un bouton dessiné en canvas, sans réseau. Le carnet de bord garde les mots notés sur le téléphone (ils ne sont pas envoyés : la page n'écrit rien sur le serveur).
 
-**Casse-site (Capgemini).** `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
+**Casse-site (Capgemini).** Description complète et captures : [explorer/dist/casse/README.md](explorer/dist/casse/README.md). `/casse/` est un casse-briques dont le niveau est l'écran de la base ORBIT.
 
 - **Données.** Les briques affichent le vrai briefing (jour de mission, eau, vivres, ressenti) lu sur `/api/public/briefing` ; sans réponse en 2,5 s, la copie figée prend le relais. Rien n'est envoyé au terrain.
 - **Deux vagues.** La vague 1 casse l'écran de la base. La vague 2, « la tempête frappe », garde le score et les vies, et chaque brique encaisse un coup de plus. Le bilan s'affiche après la vague 2.
