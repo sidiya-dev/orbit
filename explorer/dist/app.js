@@ -786,7 +786,7 @@
     const good = checks.filter((c) => c.level === 'ok');
     $('verdict-reasons').innerHTML = bad.map((c) => `<li data-l="${c.level}"><b>${esc(c.label)}</b> ${esc(c.detail)}</li>`).join('')
       + (good.length ? `<li class="v-pass" title="${esc(good.map((c) => c.label + ': ' + c.detail).join('\n'))}"><b>Validé</b> ${good.map((c) => esc(c.label)).join(' · ')}</li>` : '');
-    $('verdict-pack').hidden = !bad.some((c) => ['pack', 'batteries', 'stock'].includes(c.key));
+    $('verdict-pack').hidden = true || !bad.some((c) => ['pack', 'batteries', 'stock'].includes(c.key));
   }
   let verdictT = null;
   function verdictSoon() { if (verdictT) return; verdictT = setTimeout(() => { verdictT = null; loadVerdict().catch(() => {}); }, 2000); } // at most every 2 s
@@ -1572,7 +1572,8 @@
     if (!b) return;
     document.querySelectorAll('.tabbar button').forEach((x) => x.classList.toggle('active', x === b));
     document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.id !== 'tab-' + b.dataset.tab; });
-    if (b.dataset.tab === 'cockpit') { map?.invalidateSize(); void loadVerdict(); }
+    if (b.dataset.tab === 'map') map?.invalidateSize();
+    if (b.dataset.tab === 'pack') void loadVerdict();
     if (b.dataset.tab === 'tasks') void loadTasks();
     if (b.dataset.tab !== 'pack') stopScan();
   });
