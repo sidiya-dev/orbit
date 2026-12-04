@@ -167,6 +167,7 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/telemetry', async (req, reply) => {
     const t = parse(TelemetrySchema, req.body, reply);
     if (!t) return;
+    engine.lastPhoneId = findPhone(req.headers['x-explorer-token'])?.id ?? null;
     return saveTelemetry(t, io);
   });
 
@@ -177,7 +178,9 @@ export function registerRoutes(app: FastifyInstance, io: Server, engine: Engine)
   app.post('/api/explorer/screen', async (req, reply) => {
     const b = parse(z.object({ off: z.boolean() }), req.body, reply);
     if (!b) return;
-    engine.screenOffAt = b.off ? Date.now() : null;
+    const phone = findPhone(req.headers['x-explorer-token']);
+    if (!phone) return reply.code(403).send({ error: 'Only a paired phone reports its screen' });
+    if (b.off) engine.screenOff.set(phone.id, Date.now()); else engine.screenOff.delete(phone.id);
     return { ok: true };
   });
 

@@ -20,6 +20,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-orbit}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-orbit}
       PORT: 3000
+      # The base station's access code: without it anyone could send the rover. Compose refuses to start without one.
+      HQ_TOKEN: ${HQ_TOKEN:?set HQ_TOKEN in .env (the base station access code)}
     depends_on:
       db:
         condition: service_healthy

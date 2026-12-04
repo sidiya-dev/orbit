@@ -47,7 +47,9 @@ export class Engine {
   private carrying = false;     // explorer is riding in QrX16
   private quietUntil = 0;
   private offlineWarned = false;
-  screenOffAt: number | null = null; // the phone said its screen locked: silence is expected for a while
+  // Per paired phone: when it said its screen locked. Only the phone that sent the last data counts.
+  screenOff = new Map<number | string, number>();
+  lastPhoneId: number | string | null = null;
   // After "I'm OK": don't nag again for 10 min unless he goes silent or gets clearly worse.
   private ackQuietUntil = 0;
   private ackScore = 100;
@@ -190,7 +192,11 @@ export class Engine {
         action: 'Ask base to bring the drop forward, or send it with QrX16.', params: { day: mission.day } });
     }
 
-    const pocketed = !!this.screenOffAt && lastSeen !== null && this.screenOffAt >= lastSeen - 10_000;
+    // Screen locked in his pocket: the phone said so just after its last data, and not too long ago.
+    const offAt = this.lastPhoneId != null ? this.screenOff.get(this.lastPhoneId) : undefined;
+    const atCampNow = supplies.atCamp;
+    const pocketWindowS = atCampNow ? 600 : 300; // 10 min at camp, 5 min on the trail; then the normal silence rules
+    const pocketed = offAt !== undefined && lastSeen !== null && offAt >= lastSeen - 10_000 && now - offAt < pocketWindowS * 1000;
     const { score, level, factors } = computeScore({
       now,
       lastSeen,
@@ -203,8 +209,7 @@ export class Engine {
       heartRate: pulse?.heart_rate ?? null,
       moving: (latest?.motion ?? 0) >= MOTION_THRESHOLD,
       overdueTasks: Number(overdue),
-      // Screen locked in his pocket: a longer silence is normal (30 min at camp, 10 min out on the trail).
-      silenceS: pocketed ? (supplies.atCamp ? 1800 : 600) : config.silenceS,
+      silenceS: pocketed ? pocketWindowS : config.silenceS,
       // At mission night he sleeps: stillness is expected. Silence, pulse and heat still count.
       // Only at camp: lying still out in the desert at night could be a fall, so the rule stays on there.
       // Screen locked: no sensor data is not proof he is lying still, so immobility waits too.

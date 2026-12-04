@@ -9,6 +9,12 @@ import { seedPower, startPower } from './power.js';
 import { Engine } from './engine.js';
 import { registerRoutes, saveTelemetry, TelemetrySchema } from './routes.js';
 
+// Without an access code the base station (rover, helicopter, demo reset) would be open to anyone.
+if (!config.hqToken && process.env.ORBIT_OPEN !== '1') {
+  console.error('HQ_TOKEN is not set. Set it in .env, or ORBIT_OPEN=1 for a throwaway local run with no keys.');
+  process.exit(1);
+}
+
 const app = Fastify({ logger: { level: 'info' } });
 await app.register(cors, { origin: true });
 

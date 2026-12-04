@@ -46,7 +46,22 @@ Une vraie journée de Stéphane dure 24 heures ; votre visite en dure peut-être
 
 Pendant votre visite, vous verrez donc l'aube, les heures chaudes (le GO / NO-GO dit « attendre »), le coucher du soleil, puis la nuit, où ORBIT laisse Stéphane dormir et ne garde que les alertes dangereuses. Le corps, les batteries, les routines et le calendrier de mission tournent tous sur cette même horloge, pour que rien ne se contredise.
 
-Une seule chose reste en temps réel, volontairement : l'immobilité. Si Stéphane tombe, on ne veut pas attendre qu'une « heure de mission » passe. La nuit de mission, en revanche, rester immobile, c'est dormir : ORBIT ne compte plus l'immobilité, mais continue de surveiller le silence du téléphone, le pouls et la chaleur.
+Les règles de sécurité, elles, restent en temps réel, volontairement : si Stéphane tombe, on ne veut pas attendre qu'une « heure de mission » passe.
+
+| Règle | Horloge | Valeur |
+|---|---|---|
+| Immobilité | réelle | pénalité de 5 à 15 min sans mouvement |
+| Silence du téléphone | réelle | score bloqué à 25 après 2 min sans données |
+| « Ça va ? » sans réponse | réelle | base alertée après 60 s, rover après 3 min (si le téléphone parle encore) |
+| Écran verrouillé (téléphone dans la poche) | réelle | silence attendu 10 min au camp, 5 min en sortie, puis règles normales |
+| Eau, nourriture, fatigue | mission (72×) | la journée du corps commence à 06:00 |
+| Routines, batteries, réserves, calendrier | mission (72×) | une routine quotidienne revient toutes les 20 min |
+| Météo | réelle | vraie météo du Namib, à l'heure réelle |
+
+Deux cas où ORBIT accepte d'attendre un peu :
+
+- **La nuit, au camp**, rester immobile, c'est dormir : l'immobilité ne compte plus. Loin du camp, elle compte toujours, car ce pourrait être une chute. Le silence, le pouls et la chaleur restent surveillés.
+- **Téléphone dans la poche.** Quand l'écran se verrouille, le navigateur met l'appli en pause. Le téléphone prévient la base juste avant, et ORBIT attend 10 minutes au camp, 5 en sortie, avant de traiter le silence comme une alerte. C'est un compromis assumé : sans lui, chaque mise en poche déclenchait un incident ; avec lui, un malaise téléphone en poche est vu avec quelques minutes de retard. En sortie, l'appli garde l'écran allumé quand le téléphone le permet.
 
 ## Un parcours de 15 minutes
 
@@ -87,7 +102,7 @@ On préfère vous le dire avant que vous le trouviez :
 ## Pour lancer le projet
 
 ```bash
-cp .env.example .env      # puis changez les secrets
+cp .env.example .env      # puis choisissez HQ_TOKEN (le code de la base) : sans lui, rien ne démarre
 docker compose up -d --build
 ```
 
